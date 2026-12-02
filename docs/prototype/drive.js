@@ -3469,7 +3469,15 @@ const DOMAIN_SPEECH = `(() => {
     `presented as its own artifact, not as a preview (${tp.crowdHead.join(' · ')})`);
   check(tp.cta === 'Make your Top 10', `and the ever-present action says what it does ("${tp.cta}")`);
 
-  // Back goes where you came from, and the action still commits.
+  // Back goes where you came from, and the action still commits. It says
+  // where, top left, the way the search steps do (2026-12-02).
+  const tback = await page.evaluate(() => { const b = document.querySelector('[data-act="topicback"]');
+    const r = b.getBoundingClientRect(); return { text: b.textContent.trim(), label: b.getAttribute('aria-label'),
+      left: r.left, top: r.top, h: r.height, chevron: !!b.querySelector('svg') }; });
+  check(tback.text === 'Browse' && tback.label === 'Back to Browse' && tback.chevron,
+    `a list's page names where Back goes ("${tback.text}", read as "${tback.label}")`);
+  check(tback.left < 40 && tback.top < 80 && tback.h >= 44,
+    `at the top left, like the search steps' Back (${Math.round(tback.left)},${Math.round(tback.top)}, ${Math.round(tback.h)}pt tall)`);
   await page.locator('[data-act="topicback"]').click();
   await page.waitForTimeout(250);
   check(await page.locator('.lrow').count() > 0, 'Back returns to where the topic was opened from');
@@ -4340,6 +4348,8 @@ const DOMAIN_SPEECH = `(() => {
   check(detail.scene === 'topic' && detail.title === 'Heist Thrillers',
     `tapping a list result opens that list's page, as a list does from Browse ("${detail.title}")`);
   check(detail.make, 'and its page offers Make your Top 10');
+  const rback = await page.evaluate(() => document.querySelector('[data-act="topicback"]').textContent.trim());
+  check(rback === 'Results', `and its Back says it returns to the results ("${rback}")`);
   await page.locator('[data-act="topicback"]').click();
   await page.waitForTimeout(300);
   const backToRes = await pickNow();

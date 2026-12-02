@@ -543,6 +543,11 @@ steps — field with suggestions, results, details — and these reusable parts:
 | the results heading | the query in curly quotes in the display serif, then the count line, announced; focus lands here | the word *Results* as a title |
 | the back control | a chevron and **the previous step's name** (*Search*, *Results*), top left, ≥44pt, read as *"Back to Search"* | a generic *Back* where a name is known |
 
+**A list's page uses the same Back** (same day): it was a bare *Back* at the
+top right, and once search opened lists there the one gesture looked
+different on two adjacent screens. It names where it returns — *Browse*,
+*Yours*, *Results*, or a film's title when that is 18 characters or fewer.
+
 **A control that undoes navigation is Back, not a button in the content.**
 *Pick a different film* (2026-11-21) fixed a bare gold word by making it a
 real button; Mischa's answer was that it should not exist, because a normal

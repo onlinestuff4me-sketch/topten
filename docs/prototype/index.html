@@ -4336,6 +4336,23 @@ function renderOther(id) {
    `shared_with_consensus` - how far you sit from the crowd - had nowhere to
    appear. It is the whole reason the splash argues with you: "Yours will be
    different" is only interesting if the app can say by how much. */
+/* A list's page says where Back goes, the way the search steps do
+   (2026-12-02): a chevron and the name of the screen it returns to, top
+   left. It was a bare "Back" at the top right, so the same gesture looked
+   different on two adjacent screens once search opened lists here. A film's
+   name is used when it is short enough to sit beside the chevron; a long one
+   would wrap a navigation control, so it falls back to the step. */
+function topicBackName() {
+  const from = S.topicBack || 'discover';
+  if (from === 'pick') {
+    const p = pickState();
+    const f = p.film && byId.get(p.film);
+    if (f) return f.t.length <= 18 ? f.t : 'Back';
+    return 'Results';
+  }
+  return { discover: 'Browse', you: 'Yours', mine: 'Your Top 10' }[from] || 'Back';
+}
+
 function renderTopicPage(crit) {
   const topic = makeTopic(crit);
   const crowd = consensusTen(topic);
@@ -4345,9 +4362,12 @@ function renderTopicPage(crit) {
   const shared = crowd ? crowd.ranked.filter(f => mineIds.has(f.id)).length : 0;
   const n = supply(topic);
 
+  const back = topicBackName();
   app.innerHTML = `
-    <div class="topbar"><h1 class="display-lg fitline">${esc(topic.title)}</h1>
-      <button class="link" data-act="topicback">Back</button></div>
+    <div class="navrow">
+      <button class="navback" data-act="topicback" aria-label="Back to ${esc(back)}">${svgIcon('back')}<span>${esc(back)}</span></button>
+    </div>
+    <div class="topbar"><h1 class="display-lg fitline">${esc(topic.title)}</h1></div>
     <p class="prompt">${countNoun(n, topic)} in the collection.${
       mine ? '' : ` ${esc(topicPrompt(topic))}`}</p>
 
