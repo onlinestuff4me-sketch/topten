@@ -68,7 +68,8 @@ section { margin-top: var(--s8); }
    10" needed 406px of a 393px phone and pushed the page 13px sideways - never
    seen until 2026-12-02, because the sweeps only ever looked at Browse with
    no Top 10s of your own, where the action reads "Done". Only here: on a
-   screen with a long title, wrapping would put every Back link under it. */
+   screen with a long title, wrapping would put its action under it. (Back
+   is no longer in the title's row on any screen; it is .navback, above.) */
 .topbar.wraps { flex-wrap: wrap; }
 
 /* ── Search ─────────────────────────────────────────────────────────────── */
@@ -1856,6 +1857,24 @@ function svgIcon(name) {
   return `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">${p}</svg>`;
 }
 
+/* Back, on every screen that has one (2026-12-02): the chevron and the name
+   of the screen the action actually returns to, top left, above the title -
+   the control the search steps and a list's page already draw. The build
+   screen, a Top 10 page, your own Top 10 and a film's page each had a bare
+   "Back" at the top right, so one gesture had two looks and only one of them
+   said where it went. Each caller names its destination from what its
+   action does, not from where the page was opened.
+
+   A name longer than 18 characters would wrap a navigation control, so it
+   falls back to "Back" - the rule topicBackName() set - and is then read as
+   just "Back", not "Back to Back". */
+function navBack(act, name) {
+  const to = name && name.length <= 18 ? name : 'Back';
+  return `<div class="navrow">
+    <button class="navback" data-act="${act}" aria-label="${to === 'Back' ? 'Back' : `Back to ${esc(to)}`}">${svgIcon('back')}<span>${esc(to)}</span></button>
+  </div>`;
+}
+
 /* ONE card anatomy, everywhere (Mischa, 2026-08-16: "some rows have the Add
    button while other rows don't — the UI needs to be consistent with its UX").
 
@@ -2117,11 +2136,12 @@ function renderBuild() {
       </section>`).join('') || '';
   }
 
+  // `leavebuild` goes to Browse when that is the current tab and to You (the
+  // Yours tab) otherwise, so Back says which.
   app.innerHTML = `
+    ${(S.done || []).length ? navBack('leavebuild', S.tab === 'browse' ? 'Browse' : 'Yours') : ''}
     <div class="topbar">
       <h1 class="display-lg fitline">${esc(S.topic.title)}</h1>
-      ${(S.done || []).length
-        ? `<button class="link" data-act="leavebuild">Back</button>` : ''}
     </div>
 
     <div class="stickybar">
@@ -4293,9 +4313,12 @@ function renderOther(id) {
   const mine = (S.done || []).find(d => d.topicId === p.topic.id);
   const mineIds = new Set((mine || {}).ranked || []);
   const shared = t.ranked.filter(f => mineIds.has(f.id));
+  // `discover` always lands on Browse, wherever this page was opened from
+  // (Browse, a list's page, or your own Top 10's comparison rows).
   app.innerHTML = `
+    ${navBack('discover', 'Browse')}
     <div class="topbar"><h1 class="display-lg">${esc(p.kind === 'person'
-      ? tenTitle(listName(t.ranked, p.topic), p.label) : `Top 10 ${listName(t.ranked, p.topic)}`)}</h1><button class="link" data-act="discover">Back</button></div>
+      ? tenTitle(listName(t.ranked, p.topic), p.label) : `Top 10 ${listName(t.ranked, p.topic)}`)}</h1></div>
     ${p.kind === 'person' ? '' /* the heading already says whose: "Mischa's Top 10 ..." */
       : `<p class="prompt">${esc(p.label)} \u00b7 ${esc(bylineOf(p))}</p>`}
     ${mine ? `<p class="prompt"><b>You share ${shared.length} of 10.</b>${shared.length === 0 ? ` Not one ${domainMeta(p.topic).one} in common. Incredible.` : ''}</p>` : ''}
@@ -4548,9 +4571,10 @@ function renderMine(topicId) {
      reveal gate retired two days earlier. */
   const theirs = SOURCES.filter(s => s.topic.id === topicId)
     .sort((a, b) => (b.kind === 'person') - (a.kind === 'person'));
+  // `you` always lands on the Yours tab's screen.
   app.innerHTML = `
-    <div class="topbar"><h1 class="display-lg fitline">${esc(tenTitle(d.title))}</h1>
-      <button class="link" data-act="you">Back</button></div>
+    ${navBack('you', 'Yours')}
+    <div class="topbar"><h1 class="display-lg fitline">${esc(tenTitle(d.title))}</h1></div>
     <section><ol>${films.map((f, i) => `<li><div class="tenrow ${i === 0 ? 'one' : ''}">
       <span class="num">${i + 1}</span><span class="thumb"><img src="${art(f)}" alt=""></span>
       <span class="meta"><span class="t">${esc(f.t)}</span><span class="s">${f.y}${f.d ? ' · ' + esc(f.d) : ''}</span></span>
@@ -5418,11 +5442,17 @@ function renderTitle(id) {
   const cast = (f.ca || []).slice(0, 4);
   const like = similarTo(f, new Set(), 12);
 
+  // `titleback` returns to S.back. A poster on the build screen sets it to
+  // `build`, whose name is the list's own; one in this page's "More like"
+  // rail sets it to `title`, which re-renders the film already showing, so
+  // there is no other screen to name and Back stays generic.
+  const back = (S.back || 'build') === 'build' && S.topic ? S.topic.title : 'Back';
+
   app.className = 'wrap';
   app.innerHTML = `
+    ${navBack('titleback', back)}
     <div class="topbar">
       <h1 class="display-lg title-h1">${esc(f.t)}</h1>
-      <button class="link" data-act="titleback">Back</button>
     </div>
     <div class="title-hero">
       <div class="title-art">

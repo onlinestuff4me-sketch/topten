@@ -3150,6 +3150,12 @@ const DOMAIN_SPEECH = `(() => {
     ['one of your own', () => {
       S.mine = (S.done || [])[0] && S.done[0].topicId; S.scene = 'mine'; save(); render();
     }],
+    /* Somebody else's Top 10 had never been in these sweeps. It got the
+       top-left Back on 2026-12-02 with the build screen, your own Top 10
+       and a film's page, which are all here already. */
+    ['somebody else’s Top 10', () => {
+      S.other = SOURCES[0].id; S.scene = 'other'; save(); render();
+    }],
     ['a topic page', () => {
       S.topicPage = { genre: 'Crime', decade: 1990 }; S.topicBack = 'discover';
       S.scene = 'topic'; save(); render();
@@ -3217,6 +3223,12 @@ const DOMAIN_SPEECH = `(() => {
     }],
     ['one of your own', () => {
       S.mine = (S.done || [])[0] && S.done[0].topicId; S.scene = 'mine'; save(); render();
+    }],
+    /* Somebody else's Top 10 had never been in these sweeps. It got the
+       top-left Back on 2026-12-02 with the build screen, your own Top 10
+       and a film's page, which are all here already. */
+    ['somebody else’s Top 10', () => {
+      S.other = SOURCES[0].id; S.scene = 'other'; save(); render();
     }],
     ['a topic page', () => {
       S.topicPage = { genre: 'Crime', decade: 1990 }; S.topicBack = 'discover';
@@ -3861,6 +3873,113 @@ const DOMAIN_SPEECH = `(() => {
   }
   check(reachable === DESTS.length,
     `both jobs are one tap from every destination (${reachable}/${DESTS.length})`);
+
+  /* ── Back says where it goes, on every screen (2026-12-02) ───────────────
+     The search steps and a list's page draw Back as iOS does: a chevron and
+     the name of the screen it returns to, top left, above the title. Four
+     more screens had a bare "Back" at the top right. Each case opens its
+     screen the way a person would, reads the control, taps it, and checks it
+     landed where it said it would - the name is a promise, so the landing is
+     part of the check. Every message names its screen, so a regression on
+     one fails by name rather than as "Back is wrong somewhere". */
+  console.log('\n── Back names where it goes ─────────────────────');
+  await seedDone(1);
+  await page.waitForTimeout(250);
+  const readBack = act => page.evaluate(a => {
+    window.scrollTo(0, 0);
+    const b = document.querySelector(`[data-act="${a}"]`);
+    if (!b) return null;
+    const r = b.getBoundingClientRect();
+    const h1 = document.querySelector('.topbar h1');
+    return { n: document.querySelectorAll(`[data-act="${a}"]`).length,
+      text: b.textContent.replace(/\s+/g, ' ').trim(), label: b.getAttribute('aria-label'),
+      left: Math.round(r.left), top: Math.round(r.top), h: Math.round(r.height),
+      chevron: !!b.querySelector('svg path'), inTitleRow: !!b.closest('.topbar'),
+      aboveTitle: !!h1 && r.bottom <= h1.getBoundingClientRect().top + 1 };
+  }, act);
+  const backLanded = () => page.evaluate(() => ({ scene: window.S.scene,
+    h1: ((document.querySelector('.topbar h1') || {}).textContent || '').trim() }));
+  const toBuild = (crit, tab) => page.evaluate(([c, t]) => {
+    S.tab = t; S.topic = window.makeTopic(c); S.tray = []; S.q = '';
+    S.scene = 'build'; save(); render();
+  }, [crit, tab]);
+  const BACKS = [
+    { screen: 'the build screen, from Browse', act: 'leavebuild', name: 'Browse',
+      to: { scene: 'discover', h1: 'Browse' },
+      open: () => toBuild({ genre: 'Western' }, 'browse') },
+    { screen: 'the build screen, from Yours', act: 'leavebuild', name: 'Yours',
+      to: { scene: 'you', h1: 'You' },
+      open: () => toBuild({ genre: 'Western' }, 'yours') },
+    // `discover` lands on Browse wherever the page was opened from.
+    { screen: 'somebody else’s Top 10', act: 'discover', name: 'Browse',
+      to: { scene: 'discover', h1: 'Browse' },
+      open: async () => {
+        await page.evaluate(() => { S.tab = 'browse'; S.scene = 'discover'; save(); render(); });
+        await page.waitForTimeout(200);
+        await page.locator('[data-other]').first().click();
+      } },
+    { screen: 'your own Top 10', act: 'you', name: 'Yours',
+      to: { scene: 'you', h1: 'You' },
+      open: async () => {
+        await page.evaluate(() => { S.tab = 'yours'; S.scene = 'you'; save(); render(); });
+        await page.waitForTimeout(200);
+        await page.locator('.mylist[data-mine]').first().click();
+      } },
+    // A film's page returns to the shelf it was opened from, which is named
+    // by its list - "Westerns" - when that fits beside the chevron.
+    { screen: 'a film’s page', act: 'titleback', name: 'Westerns',
+      to: { scene: 'build', h1: 'Westerns' },
+      open: async () => {
+        await toBuild({ genre: 'Western' }, 'browse');
+        await page.waitForTimeout(200);
+        await page.locator('.rail .card .art').first().click();
+      } },
+    // ...and falls back to a plain "Back", read as just "Back", when the
+    // list's name is longer than 18 characters, as a list's page does.
+    { screen: 'a film’s page, from a long-named list', act: 'titleback', name: 'Back',
+      to: { scene: 'build', h1: 'Crime Movies of the 90s' },
+      open: async () => {
+        await toBuild({ genre: 'Crime', decade: 1990 }, 'browse');
+        await page.waitForTimeout(200);
+        await page.locator('.rail .card .art').first().click();
+      } },
+  ];
+  for (const c of BACKS) {
+    await c.open();
+    await page.waitForTimeout(260);
+    const b = await readBack(c.act);
+    const label = c.name === 'Back' ? 'Back' : `Back to ${c.name}`;
+    const at = b ? `${b.left},${b.top}` : 'missing';
+    check(b && b.n === 1, `${c.screen}: one Back (${b ? b.n : 0})`);
+    check(b && b.left < 40 && b.top < 80,
+      `${c.screen}: Back is at the top left (${at})`);
+    check(b && !b.inTitleRow && b.aboveTitle,
+      `${c.screen}: above the title, out of its row`);
+    check(b && b.h >= 44, `${c.screen}: Back is at least 44pt tall (${b && b.h})`);
+    check(b && b.chevron, `${c.screen}: Back draws the chevron`);
+    check(b && b.text === c.name,
+      `${c.screen}: Back names where it goes ("${b && b.text}", expected "${c.name}")`);
+    check(b && b.label === label,
+      `${c.screen}: read to VoiceOver as "${label}" ("${b && b.label}")`);
+    await page.locator(`[data-act="${c.act}"]`).click();
+    await page.waitForTimeout(260);
+    const got = await backLanded();
+    check(got.scene === c.to.scene && got.h1 === c.to.h1,
+      `${c.screen}: tapping Back lands there (${got.scene}, "${got.h1}")`);
+  }
+  // The title stays the page's h1, in its own row, on every one of them.
+  for (const [screen, fn] of [
+    ['build', () => { S.scene = 'build'; save(); render(); }],
+    ['other', () => { S.other = SOURCES[0].id; S.scene = 'other'; save(); render(); }],
+    ['mine', () => { S.mine = S.done[0].topicId; S.scene = 'mine'; save(); render(); }],
+    ['title', () => { S.title = CAT[0].id; S.back = 'build'; S.scene = 'title'; save(); render(); }],
+  ]) {
+    await page.evaluate(fn);
+    await page.waitForTimeout(200);
+    const h = await page.evaluate(() => ({ h1s: document.querySelectorAll('h1').length,
+      inTop: !!document.querySelector('.topbar > h1') }));
+    check(h.h1s === 1 && h.inTop, `the ${screen} page's title is still its one h1, in .topbar`);
+  }
 
   console.log('\n── Roots are sets of tags ───────────────────────');
 
