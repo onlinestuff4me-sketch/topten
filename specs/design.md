@@ -543,10 +543,20 @@ steps — field with suggestions, results, details — and these reusable parts:
 | the results heading | the query in curly quotes in the display serif, then the count line, announced; focus lands here | the word *Results* as a title |
 | the back control | a chevron and **the previous step's name** (*Search*, *Results*), top left, ≥44pt, read as *"Back to Search"* | a generic *Back* where a name is known |
 
-**A list's page uses the same Back** (same day): it was a bare *Back* at the
-top right, and once search opened lists there the one gesture looked
-different on two adjacent screens. It names where it returns — *Browse*,
-*Yours*, *Results*, or a film's title when that is 18 characters or fewer.
+**Every screen uses the same Back** (same day, one helper, `navBack()`): a
+list's page, the build screen, somebody else's Top 10, your own Top 10 and a
+film's page all had a bare *Back* at the top right, so once search opened
+lists the one gesture looked different on adjacent screens. Each now names
+where its action **really** goes, read off the handler rather than off where
+the page was opened from: a list's page → *Browse*, *Yours*, *Results* or the
+film's title; the build screen → *Browse* or *Yours*; somebody else's Top 10 →
+*Browse*; your own Top 10 → *Yours*; a film's page → the list's name. **A name
+over 18 characters falls back to *Back***, and is then read as *"Back"* —
+never *"Back to Back"*, which the list page's first version said for a long
+film title. *Known and not yet fixed:* Back on a film page opened from
+another film's *More like* row re-shows the same film (needs a stack of
+previous pages, so it is labelled plain *Back*); and landing on Yours by Back
+can leave the Browse tab highlighted, which predates this.
 
 **A control that undoes navigation is Back, not a button in the content.**
 *Pick a different film* (2026-11-21) fixed a bare gold word by making it a

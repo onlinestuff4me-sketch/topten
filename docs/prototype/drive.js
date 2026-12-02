@@ -4673,6 +4673,10 @@ const DOMAIN_SPEECH = `(() => {
     title: (document.querySelector('.topbar h1') || {}).textContent.trim() }));
   check(page1.scene === 'topic' && page1.title === want,
     `taking one opens that list's page ("${page1.title}")`);
+  const fromFilm = await page.evaluate(() => { const b = document.querySelector('[data-act="topicback"]');
+    return { text: b.textContent.trim(), label: b.getAttribute('aria-label') }; });
+  check(fromFilm.text === 'The Godfather' && fromFilm.label === 'Back to The Godfather',
+    `and its Back names the film it came from ("${fromFilm.text}", read as "${fromFilm.label}")`);
   await page.locator('[data-topic]').first().click();
   await page.waitForTimeout(300);
   const opened = await page.evaluate(() => ({
@@ -4682,7 +4686,20 @@ const DOMAIN_SPEECH = `(() => {
   }));
   check(opened.scene === 'build' && opened.title === want,
     `and Make your Top 10 there opens the build screen on it ("${opened.title}")`);
-  check(opened.holds >= 10, `with ${opened.holds} to choose from`);  // 10, not TEN: that constant lives in the page, not here
+  check(opened.holds >= 10, `with ${opened.holds} to choose from`);
+
+  // A film name too long to sit beside the chevron falls back to "Back" -
+  // and is read as "Back", never "Back to Back" (2026-12-02).
+  const longFilm = await page.evaluate(() => { const f = CAT.find(x => x.t.length > 18 && x.t.startsWith('Lock, Stock'))
+    || CAT.find(x => x.t.length > 24); return f && f.id; });
+  await pickSeed({ q: 'lock stock', searched: 'lock stock', film: longFilm, y: 0 });
+  await page.waitForTimeout(250);
+  await page.locator('.filmlists [data-topicpage]').first().click();
+  await page.waitForTimeout(300);
+  const longBack = await page.evaluate(() => { const b = document.querySelector('[data-act="topicback"]');
+    return { text: b.textContent.trim(), label: b.getAttribute('aria-label') }; });
+  check(longBack.text === 'Back' && longBack.label === 'Back',
+    `a long film name falls back to "Back", read as "Back" ("${longBack.text}", "${longBack.label}")`);  // 10, not TEN: that constant lives in the page, not here
 
   /* ── Every list in the pool is one the wall can actually carry ──────────
      The wall shows four of six, and which four rotates per visit, so four of

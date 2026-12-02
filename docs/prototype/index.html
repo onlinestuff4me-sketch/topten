@@ -2354,7 +2354,7 @@ function notes() {
   return `<footer class="notes">
     <p>Structure prototype. Glass, haptics, and final motion are judged on
     device, not here. Judge the flow, the anatomy, and the words.</p>
-    <p class="build">build 0025 · search, and comparisons you can see</p>
+    <p class="build">build 0026 · Back says where it goes, everywhere</p>
   </footer>`;
 }
 
@@ -4370,7 +4370,7 @@ function topicBackName() {
   if (from === 'pick') {
     const p = pickState();
     const f = p.film && byId.get(p.film);
-    if (f) return f.t.length <= 18 ? f.t : 'Back';
+    if (f) return f.t;   // navBack() falls back to "Back" past 18 characters
     return 'Results';
   }
   return { discover: 'Browse', you: 'Yours', mine: 'Your Top 10' }[from] || 'Back';
@@ -4387,9 +4387,7 @@ function renderTopicPage(crit) {
 
   const back = topicBackName();
   app.innerHTML = `
-    <div class="navrow">
-      <button class="navback" data-act="topicback" aria-label="Back to ${esc(back)}">${svgIcon('back')}<span>${esc(back)}</span></button>
-    </div>
+    ${navBack('topicback', back)}
     <div class="topbar"><h1 class="display-lg fitline">${esc(topic.title)}</h1></div>
     <p class="prompt">${countNoun(n, topic)} in the collection.${
       mine ? '' : ` ${esc(topicPrompt(topic))}`}</p>
