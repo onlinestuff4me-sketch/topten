@@ -287,6 +287,9 @@ count on every topic row sits first on the line under the name; it used to
 sit at the right edge on short names and drop under long ones (*"Be the first
 jumps around"*).
 
+*Confirmed 2026-12-02 (Mischa, review round 3: "Today is back on top" —
+Approved).* No change.
+
 Both picks are **deterministic within their period**: the same day gives the
 same topic on every render and on every device. A suggestion that moved when
 the screen redrew would be a slot machine. Both are also drawn from the pool
@@ -1269,6 +1272,19 @@ Open question below.)
   only the badge gated (Req 12) — revisit if remix conversion underwhelms.~~
   *Answered 2026-11-18 (Mischa):* the reveal gate is gone — nothing is
   withheld from a reader (AGENTS.md, the badges amendment).
+- **[Product] Seeding Top 10s before launch (raised 2026-12-02, Mischa,
+  review round 3).** Picking "take the genre section off Browse" he added:
+  *"Alternative: Could we pre-seed these with our own generated Top 10s,
+  simulating a few users (or simulating me, sort of like I'm the Tom of
+  MySpace)?"* Both forms collide with standing rules: invented users break
+  the 2026-11-18 rule *no invented people*, and generated Top 10s signed
+  "Mischa" break binding rule 1 above (*a generated list is never attributed
+  to a named real person*). What it would buy is real: a Browse and a genre
+  directory that don't read as empty on day one. Goes to Mischa as a choice
+  in review round 4 — options: Mischa writes real Top 10s himself (the Tom
+  version, honestly); rule-made rankings fill the genres ("Most popular · by
+  Top Ten"), which no rule forbids; clearly labelled sample people; or stay
+  as is. Until he picks, nothing is seeded.
 - **[Legal]** TMDB non-commercial licence is load-bearing for "no
   monetisation." P1 badge premium tier conflicts with it — resolve before
   any paid feature.

@@ -149,6 +149,29 @@ code. Date and attribute every decision.
 - When Mischa gives a vague visual direction ("bigger", "warmer"), pick a
   value, apply it, and report the value chosen — don't iterate to discover
   his number.
+- **Orchestrator mode (2026-11-30, Mischa, for every project's main
+  session).** This session is the only one Mischa talks to about Top Ten.
+  Hand work to helpers inside the session (they don't appear in his sidebar
+  and only their summary comes back); start a separate session only for work
+  that runs for hours in parallel or needs his Mac, titled "Top Ten: <task>",
+  and summarise its result here when it ends. Each helper verifies its own
+  work; an independent review only for large or risky changes. **Every reply
+  ends with what is needed from him, what exactly to review (link + what to
+  tap), and what decision that informs** — or one line saying nothing is.
+  His "Project Inbox" page shows each session's latest summary and its
+  waiting-on-you line, so keep both short and specific.
+- **Review pages use the Review Kit (2026-12-02, Mischa).** Every review or
+  decision page is built with the kit at
+  https://claude.ai/artifact/FbT776y7x5V1copt2TYUo7 — read section 1 of its
+  `PLAYBOOK.md` with the Artifact tool before building one; don't copy the
+  playbook here. Top Ten has **one standing review page**,
+  https://claude.ai/artifact/5hkxj1JJGU69giSBPeteCa, republished each round
+  with a new round id; his picks arrive through **Send to Claude** (verdicts
+  in its db collection `reviews`, doc ids `<item>@<round>`), never "tell me in
+  chat". Log each round's verdicts, with his words, in the specs as dated
+  amendments. **One topic per card** — round 3's "Lists and Top 10s" card
+  bundled five changes and came back *"Too many different topics to respond
+  to here in one card."*
 
 # Verification: two environments, know which one you're in
 
