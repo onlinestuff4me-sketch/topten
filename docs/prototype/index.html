@@ -1200,33 +1200,65 @@ footer.notes .build { color: var(--text-secondary); margin-top: var(--s2); }
 .won-note { font-size: 0.6875rem; font-weight: 700; letter-spacing: .08em;
   text-transform: uppercase; color: var(--vault-accent); margin: var(--s1) 0 0; }
 
-/* ── The picker (2026-11-18) ──────────────────────────────────────────── */
-.chips.picked { margin-top: var(--s4); }
-.pickpick { background: var(--bg-surface); border: 1px solid var(--accent);
-  border-radius: var(--r-card); padding: var(--s4); margin-top: var(--s4); }
-.pickpick .lvl { font-size: 0.6875rem; text-transform: uppercase;
-  letter-spacing: 0.04em; font-weight: 700; color: var(--accent-ink); }
+/* ── Make a Top 10: search, results, details (2026-11-18; a search since
+   2026-12-02) ───────────────────────────────────────────────────────────── */
 .pickname { font-family: var(--serif); font-weight: 600; font-size: 1.375rem;
-  line-height: 1.15; margin-top: var(--s2); color: var(--text-primary); }
-.picksupply { font-size: 0.875rem; color: var(--text-secondary); margin-top: var(--s1); }
-.pickpick .btn { width: 100%; margin-top: var(--s3); }
+  line-height: 1.15; margin: var(--s2) 0 0; color: var(--text-primary); overflow-wrap: anywhere; }
 /* A near miss is stated, never hidden: the number is the reason. */
 .pickshort { font-size: 0.9375rem; color: var(--text-secondary);
   margin: var(--s4) 0 0; }
 .pickshort b { color: var(--text-primary); }
 .sug-topic .why { font-size: 0.8125rem; color: var(--text-secondary); margin-top: 2px; }
 
-/* The film a root is being chosen from. */
-.filmhead { display: flex; gap: var(--s4); align-items: flex-start; margin-top: var(--s4); }
+/* Back, as iOS draws it: a chevron and the previous step's name, top left,
+   17px like a navigation bar's. The chevron is pulled left by its own empty
+   viewBox margin so its stroke, not its box, sits on the page's one left
+   edge. The control is 44pt tall and at least as wide. */
+.navrow { display: flex; margin-bottom: var(--s1); }
+.navback { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px;
+  padding-right: var(--s3); color: var(--accent); font-size: 1.0625rem; line-height: 1.2; }
+.navback svg { flex: 0 0 auto; width: 1.4em; height: 1.4em; margin-left: -0.4em; stroke-width: 2.2; }
+.pickq { overflow-wrap: anywhere; }
+/* Headings take focus when a step opens, for VoiceOver; they are not
+   controls, so they draw no ring. */
+.pickq:focus, .pickname:focus { outline: none; }
+
+/* The field's own clear, drawn as a glyph in the secondary ink rather than a
+   "×" character in the disabled one, which fails AA as text. The browser's
+   built-in clear goes, or a search field shows two. */
+#pq::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; display: none; }
+.search .clear[hidden] { display: none; }
+.search .clear svg { width: 20px; height: 20px; color: var(--text-secondary); }
+
+/* Suggestions: one line each, a full-width 48pt row, the typed part plain
+   and the completion heavier. What KIND of thing it is sits at the end, so
+   "Alien" the film and "Alien" the subject are never a guess. */
+.sugs { margin-top: var(--s2); }
+.sug { display: flex; align-items: center; gap: var(--s3); width: 100%; min-height: 48px;
+  padding: var(--s2) 0; border-bottom: 1px solid var(--border-subtle); text-align: left;
+  font-size: 1rem; line-height: 1.3; }
+.sug svg { flex: 0 0 auto; width: 1.125em; height: 1.125em; color: var(--text-secondary); }
+.sug .st { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; color: var(--text-primary); }
+.sug .st b { font-weight: 600; }
+.sug .sk { flex: 0 0 auto; font-size: 0.75rem; color: var(--text-secondary); }
+.sug.active, .sug:active { background: var(--bg-recessed); }
+.picknone { margin-top: var(--s4); }
+
+/* A film among the results: the build screen's result row, with a chevron
+   because tapping it opens a page rather than doing something. */
+.pickfilm .meta .t { overflow-wrap: anywhere; }
+.pickfilm .chev { flex: 0 0 auto; display: grid; place-items: center; color: var(--text-secondary); }
+
+/* The film a list is being chosen from. */
+.filmhead { display: flex; gap: var(--s4); align-items: flex-start; margin-top: var(--s2); }
 .filmhead .art { flex: 0 0 76px; width: 76px; aspect-ratio: 2/3; overflow: hidden;
   border-radius: var(--r-art); background: var(--bg-recessed); display: block; }
 .filmhead .art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.filmhead > div { min-width: 0; }
 .filmhead .lvl { font-size: 0.6875rem; text-transform: uppercase; letter-spacing: 0.04em;
   font-weight: 700; color: var(--text-secondary); }
 .filmhead .pickname { margin-top: 2px; }
-/* A real button, not a link (2026-11-21, Mischa: "What does choose another
-   do? Is that a button?"). It says what it does and looks pressable. */
-.filmhead .filmswap { margin-top: var(--s2); min-height: 44px; padding: 0 var(--s4); font-size: 0.875rem; }
+.filmlists { margin-top: var(--s6); }
 .cardname { display: block; font-size: 0.8125rem; line-height: 1.2; margin-top: var(--s2);
   color: var(--text-secondary); }
 </style>
@@ -1816,6 +1848,8 @@ function svgIcon(name) {
   const p = {
     search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
     deeper: '<path d="M9 6l6 6-6 6"/>',
+    back: '<path d="M15 4.5L7.5 12l7.5 7.5"/>',
+    clear: '<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>',
     up: '<path d="M12 8l-5 6h10z" fill="currentColor" stroke="none"/>',
     down: '<path d="M12 16l5-6H7z" fill="currentColor" stroke="none"/>'
   }[name];
@@ -2300,7 +2334,7 @@ function notes() {
   return `<footer class="notes">
     <p>Structure prototype. Glass, haptics, and final motion are judged on
     device, not here. Judge the flow, the anatomy, and the words.</p>
-    <p class="build">build 0024 · lists and Top 10s, Today on top</p>
+    <p class="build">build 0025 · search, and comparisons you can see</p>
   </footer>`;
 }
 
@@ -3688,10 +3722,41 @@ function theirTen(src) {
    says what it actually is. */
 const finishedTopics = () => new Set((S.done || []).map(d => d.topicId));
 
-/* The picker's own state. `tags` holds KEYS rather than tag objects: the tag
-   space is rebuilt from the catalogue on load and an object stored in
-   localStorage would be a stale copy of one. */
-const pickState = () => (S.pick = S.pick || { q: '', tags: [], film: null });
+/* The picker's own state, since it became a three-step search (2026-12-02):
+
+     q         what is in the field
+     searched  the query the results are for - null on the search step
+     film      the film whose page is open - null otherwise
+     y         how far down the results were scrolled, for Back to restore
+
+   Which step is showing is READ OFF this (`pickStep`), never stored beside
+   it, so the two cannot disagree after a reload.
+
+   Saved before 2026-12-02 it was { q, tags, film }. A saved film keeps its
+   page, with the words it was found by as the results behind it; saved chips
+   become the words they stood for and open on their results. Either way a
+   reload mid-flow lands on a step, not on an empty field. Chips were stored
+   as KEYS because the tag space is rebuilt from the catalogue on load, which
+   is also why they are looked up here rather than trusted. */
+const freshPick = () => ({ q: '', searched: null, film: null, y: 0 });
+const pickState = () => {
+  const p = S.pick = (S.pick && typeof S.pick === 'object') ? S.pick : freshPick();
+  if (p.searched === undefined) {
+    const tags = Array.isArray(p.tags) ? p.tags : [];
+    if (!p.q && tags.length) {
+      const space = tagSpace();
+      p.q = tags.map(k => (space.find(t => t.key === k) || {}).label).filter(Boolean).join(' ');
+    }
+    p.searched = (p.film != null || tags.length) && p.q ? p.q : null;
+  }
+  delete p.tags;
+  if (typeof p.q !== 'string') p.q = '';
+  if (typeof p.searched !== 'string' || !p.searched.trim()) p.searched = null;
+  if (p.film == null || !byId.has(Number(p.film))) p.film = null; else p.film = Number(p.film);
+  if (typeof p.y !== 'number') p.y = 0;
+  return p;
+};
+const pickStep = p => p.film != null ? 'film' : p.searched ? 'results' : 'field';
 
 /* What a stranger's list is FOR (Mischa, 2026-11-17: "Who is Sam, why do I
    care about his top 10, why would that make me want to make my own? We need
@@ -4583,147 +4648,401 @@ function facts(ids) {
    `facts()` above survives: the topic suggester uses it, and it is the only
    thing in this file that knows what a list is ABOUT. */
 
-/* ── The picker (2026-11-18, Mischa) ──────────────────────────────────────
-   "Ppl should be able to filter and narrow down by tags, type and
-   auto-suggest and select from there to build your list, or type in free
-   text and we find tag matches to suggest list names."
+/* ── Make a Top 10 (the picker) ───────────────────────────────────────────
+   2026-11-18, Mischa: "Ppl should be able to filter and narrow down by tags,
+   type and auto-suggest and select from there to build your list, or type in
+   free text and we find tag matches to suggest list names."
 
-   One field doing both. What you type is read two ways at once:
+   2026-12-02, Mischa, on the film page and its "Pick a different film"
+   button: "Why would we need this button? It should just behave like a
+   normal search, with suggestions as you type, once you select one of the
+   suggestions (or hit Search) you see all the matching results, then you tap
+   one to see the details page."
 
-     AS A PHRASE   "disney animated movies of the 2000s" -> three tags and a
-                   named list, offered whole.
-     AS A PREFIX   "cri" -> Crime, Criminal, Organized Crime, to pick one at
-                   a time and narrow.
+   So it is a search in three steps, the shape the App Store taught everyone:
 
-   Reached only after a first finished list (Mischa: "Ppl should have to
-   finish their first generic favorite list first"), because choosing a
-   sub-genre before you have chosen a film is the hard part first.
+     SEARCH    the field. Typing offers SUGGESTIONS - short completions of
+               what you are typing: a list name, a film, a genre, a director.
+               A handful, most relevant first. With nothing typed, what this
+               screen always offered cold: popular subjects and films.
+     RESULTS   a suggestion chosen, or Search pressed: the lists that query
+               names, each with its count, then the films whose titles match.
+               The near miss ("...has only 7 movies") lives here now.
+     DETAILS   a film's page: the lists it is in. A LIST goes where a list
+               always went from this screen - straight to the build screen
+               on it (PRD Req 16/17: "taking one opens the build screen").
 
-   EVERY NUMBER ON THIS SCREEN IS REAL. A suggestion carries the count of
-   titles behind it, and nothing that cannot reach ten is ever offered. The
-   screen's whole job is to stop somebody naming a list that cannot exist. */
-function pickTags() {
-  const space = tagSpace();
-  return (S.pick && S.pick.tags || []).map(k => space.find(t => t.key === k)).filter(Boolean);
+   Back is one step, always: details -> results (query and scroll kept) ->
+   search (query kept). The button Mischa questioned was standing in for
+   exactly that; with a real Back the film page needs no way out of its own.
+
+   The tag chips went with the old screen. They were a second, private way of
+   narrowing that a search does not have: narrowing is now more words, and a
+   list's results already carry the narrower lists inside it.
+
+   ONE MATCHER under all three steps, unchanged: `resolvePhrase` reads a
+   sentence, `pickerSuggest` a prefix against what is already named,
+   `titleHits` finds films. Reached only after a first finished list (Mischa:
+   "Ppl should have to finish their first generic favorite list first").
+
+   EVERY NUMBER ON THIS SCREEN IS REAL, and nothing that cannot reach ten is
+   ever offered - a suggestion included. The screen's whole job is to stop
+   somebody naming a list that cannot exist. */
+const KIND_WORD = { genre: 'Genre', keyword: 'Subject', decade: 'Decade',
+  studio: 'Studio', director: 'Director', actor: 'Actor' };
+const countWord = n => `${nounFor(S.topic)}`.replace(/s$/, '') + (n === 1 ? '' : 's');
+const PICK_SUGGESTIONS = 6;     // "a handful"
+let pickTimer = null, pickSaid = -1;
+
+/* Films whose titles hold the words, most-voted first - except that a film
+   whose title IS the words comes first and is never cut. Typing "spider-man"
+   has to find Spider-Man, not four sequels with more votes. Only films that
+   are in a list that fills: a film page offering nothing is a dead end. */
+function pickFilms(q, domain, n) {
+  const s = _norm(q);
+  if (s.length < 2) return [];
+  const exact = CAT.filter(f => (f.dm || 'movie') === domain && _norm(f.t) === s)
+    .sort((a, b) => (b.vc || 0) - (a.vc || 0));
+  return [...exact, ...titleHits(q, domain, n + exact.length).filter(f => !exact.includes(f))]
+    .filter(f => rootsForTitle(f, domain).length).slice(0, n);
 }
 
-function renderPicker() {
-  const q = (S.pick && S.pick.q) || '';
-  const chosen = pickTags();
-  app.className = 'wrap';
-  app.innerHTML = `
-    <div class="topbar"><h1 class="display-lg">Make a Top 10</h1>
-      <button class="link" data-act="pickback">Done</button></div>
-    <p class="prompt">Type what it is about &mdash; a genre, a decade, a director,
-      or a whole phrase like <i>disney animated movies</i>.</p>
-    <div class="search">
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
-        stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
-      <input id="pq" type="search" autocomplete="off" value="${esc(q)}"
-        placeholder="Crime dramas, 90s sci-fi, heist thrillers&hellip;"
-        aria-label="What is your Top 10 about?">
-    </div>
-    <div id="pickresults">${pickerResults()}</div>
-    ${notes()}`;
-  dockEl.innerHTML = '';
+/* SUGGESTIONS: what you might be in the middle of typing.
 
-  /* The same debounce-and-restore the build screen's search uses. Re-rendering
-     on every keystroke loses the caret, and a field that jumps to the end as
-     you type is unusable - this is why only the results region is rebuilt. */
-  const qi = $('#pq');
-  if (qi) {
-    let t = null;
-    qi.oninput = () => {
-      const v = qi.value;
-      clearTimeout(t);
-      t = setTimeout(() => {
-        S.pick.q = v; save();
-        const r = $('#pickresults');
-        if (r) r.innerHTML = pickerResults();
-      }, 160);
-    };
+   Three readings of the same words, ranked together:
+
+     1. The whole sentence, when it names more than one thing - "crime
+        dramas" is a list, offered by its name. A sentence that cannot fill
+        is offered as the nearest thing that can; the honest "only 7" is
+        said in the results, where there is room to say it.
+     2. The last word as a PREFIX, on top of whatever the words before it
+        already name - "crime d" completes to Crime Dramas, Crime
+        Documentaries. With nothing before it, the prefix offers tags on
+        their own: a genre, a director, a subject.
+     3. Films whose titles hold the words.
+
+   A suggestion COMPLETES what is typed, so the fragment has to begin a word
+   of what it suggests. The matcher finds "d" inside "murder" and "man"
+   inside "romance", which is right for results - everything that matches -
+   and wrong here: "crime d" offering Crime Murder Movies reads as the app
+   not listening. Results still get the whole matcher.
+
+   Most relevant first means: an exact title or a whole sentence, then
+   anything that STARTS with what was typed, then anything with a word that
+   does. Inside a rank the matcher's own order stands - biggest list first,
+   most-voted film first. Two suggestions that would search for the same
+   words are one suggestion. */
+function pickSuggestions(q, domain = domainOf(S.topic), max = PICK_SUGGESTIONS) {
+  const s = _norm(q);
+  if (!s) return [];
+  const out = [], seen = new Set();
+  const push = (rank, text, kind) => {
+    const k = _norm(text);
+    if (!k || seen.has(k)) return;
+    seen.add(k); out.push({ rank, text, kind, i: out.length });
+  };
+  const listName = tags => tagsTopic(tags, domain).title;
+  const startsAWord = (text, frag) => (' ' + _norm(text)).includes(' ' + frag);
+
+  const phrase = resolvePhrase(q, domain);
+  if (phrase.length > 1) {
+    const tags = tagSupply(phrase) >= TEN ? phrase : nearestFillable(phrase).tags;
+    if (tags.length && tagSupply(tags) >= TEN) push(0, listName(tags), 'List');
   }
+
+  const words = s.split(' '), last = words.pop();
+  const base = words.length ? resolvePhrase(words.join(' '), domain) : [];
+  if (base.length && tagSupply(base) >= TEN) {
+    for (const c of pickerSuggest(last, base, domain).candidates)
+      if (c.tag.aliases.some(a => startsAWord(a, last)))
+        push(c.exact ? 1 : 3, listName([...base, c.tag]), 'List');
+  } else {
+    for (const c of pickerSuggest(q, [], domain).candidates)
+      if (c.tag.aliases.some(a => startsAWord(a, s)))
+        push(c.exact ? 1 : 3, c.tag.label, KIND_WORD[c.tag.kind] || c.tag.kind);
+  }
+
+  const bare = t => _norm(t).replace(/^(the|a|an) /, '');
+  const one = cap(domainMeta({ domain }).one);
+  for (const f of pickFilms(q, domain, 8).filter(f => startsAWord(f.t, s)).slice(0, 4)) {
+    const t = _norm(f.t), b = bare(f.t);
+    push(t === s || b === s ? 0 : (t.startsWith(s) || b.startsWith(s) ? 1 : 3), f.t, one);
+  }
+  return out.sort((a, b) => (a.rank - b.rank) || (a.i - b.i)).slice(0, max)
+    .map(({ text, kind }) => ({ text, kind }));
 }
 
-function pickerResults() {
-  const q = (S.pick && S.pick.q) || '';
-  const chosen = pickTags();
-  const { phrase } = pickerSuggest(q, chosen);
+/* RESULTS: everything a query matches.
 
-  /* `offered` is whatever this screen is actually putting in front of
-     somebody - the sentence they typed, or the nearest thing to it that can
-     be filled. It decides both the card and what the list underneath is for.
-
-     Getting this wrong was visible: with a near miss on screen, the narrowing
-     list still matched the raw query, found nothing, and printed "Nothing
-     with ten behind it matches that" directly beneath a card offering exactly
-     what had been asked for, minus the decade. */
+   `offered` is the list the words name, or the nearest one that can be
+   filled - it leads, and the lists inside it follow, each one tag narrower.
+   Getting this wrong was visible once: with a near miss on screen, the
+   narrowing list still matched the raw query, found nothing, and printed
+   "Nothing with ten behind it matches that" directly beneath the list that
+   had matched. */
+function pickResults(query, domain = domainOf(S.topic)) {
+  const phrase = resolvePhrase(query, domain);
   let offered = null, lede = '', short = '';
   if (phrase.length) {
-    const all = chosen.concat(phrase);
-    const n = tagSupply(all);
-    if (n >= TEN) { offered = all; lede = 'From what you typed'; }
+    const n = tagSupply(phrase);
+    if (n >= TEN) offered = phrase;
     else {
-      const near = nearestFillable(all);
-      short = `${tagsTopic(all).title} has only <b>${n} ${countWord(n)}</b>. A Top 10 needs ten.`;
+      const near = nearestFillable(phrase);
+      short = `${esc(tagsTopic(phrase, domain).title)} has only <b>${n} ${countWord(n)}</b>. A Top 10 needs ten.`;
       if (near.tags.length && tagSupply(near.tags) >= TEN) {
         offered = near.tags;
         lede = `Without ${near.dropped.map(d => d.label).join(' or ')}`;
       }
     }
-  } else if (chosen.length && tagSupply(chosen) >= TEN) {
-    offered = chosen; lede = 'Your pick';
   }
+  /* One row per NAME. A genre and a subject can name the same list - Romance
+     the genre and "romantic" the subject are both "Romantic Movies" - and two
+     identical rows with different counts read as a mistake. The first, and
+     larger, stands. */
+  const named = new Set();
+  const lists = (offered
+    ? [{ tags: offered, n: tagSupply(offered), lede },
+       ...pickerSuggest('', offered, domain).candidates.map(c => ({ tags: [...offered, c.tag], n: c.n }))]
+    : pickerSuggest(query, [], domain).candidates.map(c => ({ tags: [c.tag], n: c.n })))
+    .filter(l => { const t = tagsTopic(l.tags, domain).title; return !named.has(t) && named.add(t); });
+  const films = pickFilms(query, domain, 8);
+  /* A title search reads as one, and the films come first: when the words
+     ARE a film's title, or name no subject and begin one. "Star Wars" names
+     the genre War by its plural, and leading its results with War Movies
+     answered a question nobody had asked. */
+  const bare = t => _norm(t).replace(/^(the|a|an) /, ''), s = _norm(query);
+  const filmsFirst = !!films.length && (films.some(f => _norm(f.t) === s || bare(f.t) === s)
+    || (!phrase.length && (bare(films[0].t).startsWith(s) || _norm(films[0].t).startsWith(s))));
+  return { lists, films, short, filmsFirst };
+}
 
-  // Narrow what is on offer; or, with nothing on offer, match what was typed.
-  const { candidates } = offered
-    ? pickerSuggest('', offered)
-    : pickerSuggest(q, chosen);
+function renderPicker() {
+  const p = pickState();
+  const step = pickStep(p);
+  app.className = 'wrap';
+  app.innerHTML = (step === 'film' ? pickFilmPage(byId.get(p.film), p)
+    : step === 'results' ? pickResultsPage(p) : pickFieldPage(p)) + notes();
+  dockEl.innerHTML = '';
+  if (step === 'field') wirePickField();
+}
 
-  /* A FILM CHOSEN replaces everything else on the screen: you asked "what is
-     this film in", and a type-ahead for the letters of its title underneath
-     would be answering a question nobody asked. */
-  if (S.pick && S.pick.film) {
-    const f = byId.get(S.pick.film);
-    if (f) return filmRoots(f);
+/* Back, the iOS way: a chevron and the name of the step it returns to, at
+   the top left, above the title. The name is said in full to VoiceOver -
+   "Search" alone is a verb, and a back button that reads like an action is
+   the confusion this screen is being rebuilt to remove. */
+const pickBack = to => `<div class="navrow">
+    <button class="navback" data-act="pickstepback" aria-label="Back to ${to}">${svgIcon('back')}<span>${to}</span></button>
+  </div>`;
+
+/* STEP ONE: the field. Combobox semantics: the input owns a listbox of
+   options, says whether it is open, and keeps focus while an arrow key walks
+   the options (aria-activedescendant), which is what VoiceOver and a
+   keyboard both expect of a search field that suggests. */
+function pickFieldPage(p) {
+  return `
+    <div class="topbar"><h1 class="display-lg">Make a Top 10</h1>
+      <button class="link" data-act="pickback">Done</button></div>
+    <p class="prompt" id="pqhelp">Type what it is about &mdash; a genre, a decade, a director,
+      a film you love, or a whole phrase like <i>disney animated movies</i>.</p>
+    <form class="search" id="pform" role="search" novalidate>
+      ${svgIcon('search')}
+      <input id="pq" type="search" autocomplete="off" autocorrect="off" spellcheck="false"
+        enterkeyhint="search" value="${esc(p.q)}"
+        role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="picksug"
+        placeholder="Crime dramas, 90s sci-fi, heist thrillers&hellip;"
+        aria-label="What is your Top 10 about?" aria-describedby="pqhelp">
+      <button type="button" class="clear" data-act="pickclear" aria-label="Clear search"${p.q ? '' : ' hidden'}>${svgIcon('clear')}</button>
+    </form>
+    <div id="picksug" class="sugs" role="listbox" aria-label="Suggestions" hidden></div>
+    <div id="pickbelow"></div>`;
+}
+
+/* The suggestions and what sits under them, repainted in place: re-rendering
+   the field on every keystroke loses the caret, and a field that jumps to the
+   end as you type is unusable. */
+function paintPickField(q) {
+  const box = $('#picksug'), below = $('#pickbelow'), qi = $('#pq');
+  if (!box || !below || !qi) return;
+  const typed = String(q || '').trim();
+  const sugs = typed ? pickSuggestions(typed) : [];
+  /* Named "Crime Dramas, List" for VoiceOver: the comma is the pause that
+     keeps the kind from reading as the last word of the name. The label
+     holds the visible words in their visible order, so Voice Control's
+     "tap Crime Dramas" still finds it. */
+  box.innerHTML = sugs.map((g, i) => `<button type="button" class="sug" role="option" id="ps-${i}"
+      tabindex="-1" aria-selected="false" data-pickq="${esc(g.text)}"
+      aria-label="${esc(`${g.text}, ${g.kind}`)}">${svgIcon('search')}<span
+      class="st">${markTyped(g.text, typed)}</span><span class="sk">${esc(g.kind)}</span></button>`).join('');
+  box.hidden = !sugs.length;
+  qi.setAttribute('aria-expanded', String(!!sugs.length));
+  qi.removeAttribute('aria-activedescendant');
+  const clr = $('[data-act="pickclear"]');
+  if (clr) clr.hidden = !qi.value;
+  below.innerHTML = !typed ? pickColdStart()
+    : sugs.length ? '' : `<p class="prompt picknone">No suggestions for that. Search shows everything it matches.</p>`;
+  /* Said once per change in how many there are, and only to somebody in the
+     field - a count read out on every keystroke is noise. */
+  if (typed && document.activeElement === qi && sugs.length !== pickSaid) {
+    announce(sugs.length ? `${sugs.length} suggestion${sugs.length === 1 ? '' : 's'}` : 'No suggestions');
   }
+  pickSaid = typed ? sugs.length : -1;
+}
 
-  const chips = chosen.length ? `<div class="chips picked">${chosen.map(t =>
-    `<button class="chip on" data-pickx="${esc(t.key)}">${esc(t.label)}
-       <span class="x" aria-hidden="true">&times;</span>
-       <span class="sr">Remove</span></button>`).join('')}</div>` : '';
+/* What you typed stays as you typed it; what the suggestion adds is the
+   heavier part, which is what the eye is looking for. */
+function markTyped(text, typed) {
+  const i = typed ? text.toLowerCase().indexOf(typed.toLowerCase()) : -1;
+  if (i < 0) return `<b>${esc(text)}</b>`;
+  const j = i + typed.length;
+  return `${i ? `<b>${esc(text.slice(0, i))}</b>` : ''}${esc(text.slice(i, j))}${j < text.length ? `<b>${esc(text.slice(j))}</b>` : ''}`;
+}
 
-  const shortBlock = short ? `<p class="pickshort">${short}</p>` : '';
-  const card = offered ? pickCard(offered, tagSupply(offered), lede) : '';
+/* Nothing typed: what this screen has always offered cold. Subjects with ten
+   behind them, and films, as a way in that asks for no words at all. Both
+   now search or open rather than narrow, because that is what everything
+   else on the screen does. */
+function pickColdStart(domain = domainOf(S.topic)) {
+  const popular = pickerSuggest('', [], domain).candidates;
+  const films = browsableTitles(domain).filter(f => rootsForTitle(f, domain).length);
+  return `${popular.length ? `<section>
+      <div class="section-head"><h2 class="section-h">Popular right now</h2></div>
+      ${popular.map(c => `<button class="sug-topic" data-pickq="${esc(c.tag.label)}">
+        <div class="lvl">${esc(KIND_WORD[c.tag.kind] || c.tag.kind)}</div>
+        <div class="t">${esc(c.tag.label)}</div>
+        <div class="why">${c.n} ${countWord(c.n)}</div>
+      </button>`).join('')}</section>` : ''}
+    ${films.length ? `<section>
+      <div class="section-head"><h2 class="section-h">Or start from a film you love</h2></div>
+      <div class="rail">${films.map(f => `
+        <button class="card" data-pickfilm="${f.id}" aria-label="Lists ${esc(f.t)} is in">
+          <span class="art"><img src="${art(f, 'w342')}" alt="" loading="lazy"></span>
+          <span class="cardname">${esc(f.t)}</span>
+        </button>`).join('')}</div>
+    </section>` : ''}`;
+}
 
-  const narrow = candidates.length ? `<section>
-    <div class="section-head"><h2 class="section-h">${
-      offered ? 'Narrow it further' : (q ? 'Matching' : 'Popular right now')}</h2></div>
-    ${candidates.map(c => `<button class="sug-topic" data-pick="${esc(c.tag.key)}">
-      <div class="lvl">${esc(KIND_WORD[c.tag.kind] || c.tag.kind)}</div>
-      <div class="t">${esc(c.tag.label)}</div>
-      <div class="why">${c.n} ${countWord(c.n)}</div>
-    </button>`).join('')}</section>`
-    : (offered ? '' : `<section><p class="prompt">Nothing with ten behind it
-        matches that. Try fewer words.</p></section>`);
+function wirePickField() {
+  const qi = $('#pq'), form = $('#pform');
+  if (!qi || !form) return;
+  pickSaid = -1;
+  paintPickField(qi.value);
+  const flush = () => {
+    if (!pickTimer) return;
+    clearTimeout(pickTimer); pickTimer = null;
+    pickState().q = qi.value; save(); paintPickField(qi.value);
+  };
+  qi.oninput = () => {
+    clearTimeout(pickTimer);
+    const clr = $('[data-act="pickclear"]');
+    if (clr) clr.hidden = !qi.value;
+    // The same 160ms the picker always waited: long enough to skip the
+    // letters of a word typed quickly, short enough to read as live.
+    pickTimer = setTimeout(() => { pickTimer = null; pickState().q = qi.value; save(); paintPickField(qi.value); }, 160);
+  };
+  const options = () => [...document.querySelectorAll('#picksug [role="option"]')];
+  const activate = i => {
+    const o = options();
+    o.forEach((x, j) => { x.setAttribute('aria-selected', String(j === i)); x.classList.toggle('active', j === i); });
+    if (o[i]) { qi.setAttribute('aria-activedescendant', o[i].id); o[i].scrollIntoView({ block: 'nearest' }); }
+    else qi.removeAttribute('aria-activedescendant');
+  };
+  qi.onkeydown = e => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      flush();
+      const o = options();
+      if (!o.length) return;
+      e.preventDefault();
+      const box = $('#picksug');
+      if (box.hidden) { box.hidden = false; qi.setAttribute('aria-expanded', 'true'); }
+      const at = o.findIndex(x => x.id === qi.getAttribute('aria-activedescendant'));
+      activate(e.key === 'ArrowDown' ? (at + 1) % o.length : (at <= 0 ? o.length - 1 : at - 1));
+    } else if (e.key === 'Escape' && qi.getAttribute('aria-expanded') === 'true') {
+      e.preventDefault();
+      activate(-1);
+      $('#picksug').hidden = true;
+      qi.setAttribute('aria-expanded', 'false');
+    }
+  };
+  /* Search (Return) searches for what is in the field - or, if an arrow key
+     has a suggestion highlighted, for that suggestion. Read from the field
+     itself rather than from state, so a Return inside the debounce window
+     searches what is on screen and not what was there 160ms ago. */
+  form.onsubmit = e => {
+    e.preventDefault();
+    clearTimeout(pickTimer); pickTimer = null;
+    const act = qi.getAttribute('aria-activedescendant');
+    const o = act && document.getElementById(act);
+    pickSearch(o ? o.dataset.pickq : qi.value);
+  };
+}
 
-  /* Films, as a way in rather than an answer. They sit UNDER the tag
-     suggestions when something is typed - somebody typing "crime" wants the
-     genre first - and above nothing when the field is empty, where they are
-     the browse path. */
-  const films = (q ? titleHits(q) : browsableTitles())
-    .filter(f => rootsForTitle(f).length);
-  const filmBlock = (!chosen.length && films.length) ? `<section>
-    <div class="section-head"><h2 class="section-h">${
-      q ? 'Or start from one of these' : 'Or start from a film you love'}</h2></div>
-    <div class="rail">${films.map(f => `
-      <button class="card" data-pickfilm="${f.id}" aria-label="Lists ${esc(f.t)} is in">
-        <span class="art"><img src="${art(f, 'w342')}" alt="" loading="lazy"></span>
-        <span class="cardname">${esc(f.t)}</span>
-      </button>`).join('')}</div>
-  </section>` : '';
+/* Moving focus without moving the page: the caller has already put the
+   scroll where it belongs. */
+function focusQuiet(el) {
+  if (typeof el === 'string') el = $(el);
+  if (!el) return false;
+  try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); }
+  return document.activeElement === el;
+}
 
-  return chips + shortBlock + card + narrow + filmBlock;
+/* Forward to RESULTS. Focus goes to the heading, so VoiceOver starts at the
+   top of what changed, and the count is said aloud - the one fact a person
+   who cannot see the page needs before deciding to read it. */
+function pickSearch(text) {
+  const q = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!q) return;
+  const p = pickState();
+  p.q = q; p.searched = q; p.film = null; p.y = 0;
+  save(); renderPicker();
+  window.scrollTo(0, 0);
+  focusQuiet('#pickq');
+  const c = $('#pickcount');
+  announce(`${c ? c.textContent.trim() : 'Results'} for “${q}”`);
+}
+
+/* STEP TWO: everything that query matches. */
+function pickResultsPage(p) {
+  const r = pickResults(p.searched);
+  const dm = domainMeta();
+  const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  const said = [r.lists.length && plural(r.lists.length, 'list', 'lists'),
+                r.films.length && plural(r.films.length, dm.one, dm.noun)].filter(Boolean);
+
+  const lists = r.lists.length ? `<section aria-labelledby="pr-lists">
+      <div class="section-head"><h2 class="section-h" id="pr-lists">Lists</h2></div>
+      ${r.lists.map(l => `<button class="sug-topic" data-topicpage='${esc(JSON.stringify(critFromTags(l.tags)))}'>
+        ${l.lede ? `<div class="lvl">${esc(l.lede)}</div>` : ''}
+        <div class="t">${esc(tagsTopic(l.tags).title)}</div>
+        <div class="why">${l.n} ${countWord(l.n)}</div>
+      </button>`).join('')}
+    </section>` : '';
+  const films = r.films.length ? `<section aria-labelledby="pr-films">
+      <div class="section-head"><h2 class="section-h" id="pr-films">${esc(cap(dm.noun))}</h2></div>
+      ${r.films.map(f => `<button class="row pickfilm" data-pickfilm="${f.id}">
+        <span class="thumb"><img src="${art(f)}" alt="" loading="lazy"></span>
+        <span class="meta"><span class="t">${esc(f.t)}</span><span class="s">${f.y}${f.d ? ` · ${esc(f.d)}` : ''}</span></span>
+        <span class="chev" aria-hidden="true">${svgIcon('deeper')}</span>
+      </button>`).join('')}
+    </section>` : '';
+
+  return `${pickBack('Search')}
+    <h1 class="display-lg pickq" id="pickq" tabindex="-1"
+      aria-label="Results for ${esc(p.searched)}">“${esc(p.searched)}”</h1>
+    <p class="prompt" id="pickcount">${said.length ? said.join(' and ') : 'No results'}</p>
+    <div id="pickres">
+      ${r.short ? `<p class="pickshort">${r.short}</p>` : ''}
+      ${r.filmsFirst ? films + lists : lists + films}
+      ${!r.lists.length && !r.films.length ? `<p class="prompt picknone">Nothing with ten behind it
+        matches that. Try fewer words.</p>` : ''}
+    </div>`;
+}
+
+/* STEP THREE: a film's details - the lists it is in. Its back says where it
+   returns to: the results it was opened from, or the field when it came off
+   the cold-start rail. */
+function pickFilmPage(f, p) {
+  return `${pickBack(p.searched ? 'Results' : 'Search')}
+    ${filmRoots(f)}`;
 }
 
 /* The lists one film is in. */
@@ -4733,34 +5052,39 @@ function filmRoots(f) {
       <span class="art"><img src="${art(f, 'w342')}" alt="" loading="eager"></span>
       <div>
         <div class="lvl">Lists it is in</div>
-        <div class="pickname">${esc(f.t)}</div>
-        <button class="btn ghost filmswap" data-act="pickfilmback">Pick a different film</button>
+        <h1 class="pickname" id="pickfilmname" tabindex="-1">${esc(f.t)}</h1>
       </div>
     </section>
+    <section class="filmlists" aria-label="Lists ${esc(f.t)} is in">
     ${roots.length ? roots.map(r => {
       const topic = tagsTopic(r.tags);
-      return `<button class="sug-topic" data-pickgo='${esc(JSON.stringify(critFromTags(r.tags)))}'>
+      return `<button class="sug-topic" data-topicpage='${esc(JSON.stringify(critFromTags(r.tags)))}'>
         <div class="t">${esc(topic.title)}</div>
         <div class="why">${r.n} ${countWord(r.n)}</div>
       </button>`;
     }).join('')
-    : `<p class="prompt">Nothing this film is in reaches ten yet. Pick another.</p>`}`;
+    : `<p class="prompt">Nothing this film is in reaches ten yet.</p>`}
+    </section>`;
 }
 
-const KIND_WORD = { genre: 'Genre', keyword: 'Subject', decade: 'Decade',
-  studio: 'Studio', director: 'Director', actor: 'Actor' };
-const countWord = n => `${nounFor(S.topic)}`.replace(/s$/, '') + (n === 1 ? '' : 's');
-
-/* A named, countable, startable list. The count is the promise the name
-   makes, so they are never shown apart. */
-function pickCard(tags, n, lede) {
-  const topic = tagsTopic(tags);
-  return `<section class="pickpick">
-    <div class="lvl">${esc(lede)}</div>
-    <div class="pickname">${esc(topic.title)}</div>
-    <div class="picksupply">${n} ${countWord(n)} to choose from</div>
-    <button class="btn" data-pickgo='${esc(JSON.stringify(critFromTags(tags)))}'>Make your Top 10</button>
-  </section>`;
+/* Back one step. From details to the results it came from, scrolled where
+   they were and with focus on the film that was opened, so VoiceOver resumes
+   where the reader left; from results to the field, with the words still in
+   it and the caret at their end, because the reason to go back from results
+   is to change the words. */
+function pickStepBack() {
+  const p = pickState();
+  if (p.film != null) {
+    const id = p.film;
+    p.film = null; save(); renderPicker();
+    window.scrollTo(0, p.searched ? (p.y || 0) : 0);
+    focusQuiet(`[data-pickfilm="${id}"]`) || focusQuiet(p.searched ? '#pickq' : '#pq');
+    return;
+  }
+  p.searched = null; save(); renderPicker();
+  window.scrollTo(0, 0);
+  const qi = $('#pq');
+  if (qi && focusQuiet(qi)) { try { qi.setSelectionRange(qi.value.length, qi.value.length); } catch (e) {} }
 }
 
 let timers = [];
@@ -5221,7 +5545,7 @@ function render() {
 }
 
 document.addEventListener('click', e => {
-  const t = e.target.closest('[data-title],[data-add],[data-deeper],[data-remove],[data-move],[data-toggle],[data-toggle-service],[data-facet],[data-facetjump],[data-higher],[data-sheet],[data-clear],[data-act],[data-topic],[data-focusnode],[data-dropfocus],[data-mapnode],[data-other],[data-mine],[data-sharemine],[data-topicpage],[data-pick],[data-pickx],[data-pickgo],[data-pickfilm]');
+  const t = e.target.closest('[data-title],[data-add],[data-deeper],[data-remove],[data-move],[data-toggle],[data-toggle-service],[data-facet],[data-facetjump],[data-higher],[data-sheet],[data-clear],[data-act],[data-topic],[data-focusnode],[data-dropfocus],[data-mapnode],[data-other],[data-mine],[data-sharemine],[data-topicpage],[data-pickq],[data-pickfilm]');
   if (!t) return;
 
   if (t.dataset.clear) { e.stopPropagation(); const k = t.dataset.clear; S.filters[k] = k === 'services' ? [] : null; save(); renderBuild(); return; }
@@ -5230,26 +5554,18 @@ document.addEventListener('click', e => {
   }
   if (t.dataset.add) { addFilm(+t.dataset.add, t); return; }
   if (t.dataset.mine) { S.mine = t.dataset.mine; S.scene = 'mine'; save(); render(); return; }
-  /* Picking a tag clears the query: the tag is now a chip, and leaving the
-     words in the field would offer it again as if it had not been taken. */
-  if (t.dataset.pick) {
-    const st = pickState();
-    if (!st.tags.includes(t.dataset.pick)) st.tags.push(t.dataset.pick);
-    st.q = ''; save(); renderPicker(); return;
-  }
-  if (t.dataset.pickx) {
-    const st = pickState();
-    st.tags = st.tags.filter(k => k !== t.dataset.pickx);
-    save(); renderPicker(); return;
-  }
+  /* Make a Top 10. A suggestion, or a popular subject, searches for its
+     words; a film opens its page, remembering how far down the results were
+     so Back can put them there again; a list starts the Top 10. */
+  if (t.dataset.pickq !== undefined) { pickSearch(t.dataset.pickq); return; }
   if (t.dataset.pickfilm) {
-    pickState().film = Number(t.dataset.pickfilm);
-    save(); renderPicker(); return;
-  }
-  if (t.dataset.pickgo) {
-    S.topic = makeTopic(JSON.parse(t.dataset.pickgo));
-    S.tray = []; S.pick = { q: '', tags: [], film: null };
-    S.scene = 'build'; save(); render(); return;
+    const st = pickState();
+    if (pickStep(st) === 'results') st.y = Math.round(window.scrollY);
+    st.film = Number(t.dataset.pickfilm);
+    save(); renderPicker();
+    window.scrollTo(0, 0);
+    focusQuiet('#pickfilmname');
+    return;
   }
   /* A browse gesture opens the topic; only a CTA commits to it. The criteria
      travel in the attribute rather than an id, because a topic page can be
@@ -5351,8 +5667,17 @@ document.addEventListener('click', e => {
        not drawn before then, and this is the second lock in case it is. */
     case 'pick':
       if (!(S.done || []).length) { S.scene = 'build'; save(); render(); break; }
-      pickState(); S.scene = 'pick'; save(); render(); break;
-    case 'pickfilmback': pickState().film = null; save(); renderPicker(); break;
+      /* Making a Top 10 is an action, not a place (PRD Req 18), so it
+         starts on an empty field rather than on whatever was open last.
+         A reload is not this path: it renders the saved step. */
+      S.pick = freshPick(); S.scene = 'pick'; save(); render(); break;
+    case 'pickstepback': pickStepBack(); break;
+    case 'pickclear': {
+      const qi = $('#pq');
+      pickState().q = ''; save();
+      if (qi) { qi.value = ''; paintPickField(''); focusQuiet(qi); }
+      break;
+    }
     case 'pickback': S.scene = (S.done || []).length ? 'you' : 'build'; save(); render(); break;
     case 'tabbrowse': S.tab = 'browse'; S.scene = 'discover'; save(); render(); break;
     case 'tabyours':  S.tab = 'yours';  S.scene = 'you';      save(); render(); break;
@@ -5451,6 +5776,7 @@ window.topicTitle = topicTitle; window.topicPrompt = topicPrompt; window.makeTop
 window.supply = supply; window.offerable = offerable; window.inTopic = inTopic; window.KEY = KEY;
 window.consensusTen = consensusTen;
 window.pickerSuggest = pickerSuggest; window.tagsTopic = tagsTopic;
+window.pickSuggestions = pickSuggestions; window.pickResults = pickResults;
 window.rootsForTitle = rootsForTitle; window.titleHits = titleHits;
 window.tagSpace = tagSpace; window.tagSupply = tagSupply;
 window.resolvePhrase = resolvePhrase; window.nearestFillable = nearestFillable;

@@ -530,6 +530,29 @@ landed on the digit). TMDB's search parentheticals are dropped (*Central
 Intelligence Agency (cia)* → **Central Intelligence Agency**). Asserted over all
 731 fillable keywords; the old function fails it on 13.
 
+## Make a Top 10 is a standard search (2026-12-02, Mischa)
+
+Reasoning and acceptance in PRD Req 16, amendment of the same date. Three
+steps — field with suggestions, results, details — and these reusable parts:
+
+| component | carries | never carries |
+|---|---|---|
+| the field | `role=combobox`, `aria-expanded`, `aria-controls` → the listbox, `aria-autocomplete=list`, `aria-activedescendant`; a clear button; Return reads *Search* | chips |
+| a suggestion | a search glyph, the text with **the completed part bold**, what kind it is (*List*, *Movie*, *Genre*…) at the right in `--text-secondary`; 48pt; `role=option`, read as *"Crime Dramas, List"* | counts, posters |
+| no suggestions | *"No suggestions for that. Search shows everything it matches."* | an empty box |
+| the results heading | the query in curly quotes in the display serif, then the count line, announced; focus lands here | the word *Results* as a title |
+| the back control | a chevron and **the previous step's name** (*Search*, *Results*), top left, ≥44pt, read as *"Back to Search"* | a generic *Back* where a name is known |
+
+**A control that undoes navigation is Back, not a button in the content.**
+*Pick a different film* (2026-11-21) fixed a bare gold word by making it a
+real button; Mischa's answer was that it should not exist, because a normal
+search already has a way back. Any future "choose another" inside a page is
+a sign the navigation is missing a step.
+
+**The fixed tab bar occludes, for the 44pt sweep, the way the dock does.**
+Rows that scroll under it were being judged at the size of their visible
+sliver. The bar's own buttons are still judged — a 20px tab fails.
+
 ## The tab bar and the draft accessory (2026-11-20)
 
 Two destinations, `Browse` and `Yours`, as a fixed bar at the bottom. It is a

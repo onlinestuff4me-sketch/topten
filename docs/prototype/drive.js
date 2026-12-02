@@ -89,7 +89,10 @@ const badgeInscription = page => page.evaluate(() => {
      - so a corner test failed every pill in the app however large.
    - SKIP WHAT IS OCCLUDED. A control behind an open sheet or under the dock
      is unreachable by design; counting those buried the real findings under
-     a hundred false ones.
+     a hundred false ones. The tab bar is the same kind of fixed chrome and
+     joined the list on 2026-12-02, when the picker's cold start entered the
+     sweep and a row scrolled under the bar was reported as a 44pt failure.
+     The bar's own buttons are inside it, so they are still judged.
    - SKIP WHAT RUNS OFF THE SCREEN. A probe point clamped to the viewport
      edge lands on whatever is there and reports a miss nobody caused.
 
@@ -233,14 +236,14 @@ const TAP_SWEEP = `(() => {
     if (cy - h < 0 || cy + h > innerHeight || cx - h < 0 || cx + h > innerWidth) { skipped++; continue; }
     const at = document.elementFromPoint(cx, cy);
     if (at && !(at === el || el.contains(at))) {
-      const over = at.closest('.dock, .sheet, .vault, .scrim, .coach, .coachscrim, .sheet-in');
+      const over = at.closest('.dock, .tabs, .sheet, .vault, .scrim, .coach, .coachscrim, .sheet-in');
       if (over && !over.contains(el)) { skipped++; continue; }
     }
     let miss = 0, covered = false;
     for (const [x, y] of [[cx, cy], [cx, cy - h], [cx, cy + h], [cx - h, cy], [cx + h, cy]]) {
       const hit = document.elementFromPoint(x, y);
       if (!hit || !(hit === el || el.contains(hit))) {
-        const ov = hit && hit.closest('.dock, .sheet, .vault, .scrim, .coach, .coachscrim, .sheet-in');
+        const ov = hit && hit.closest('.dock, .tabs, .sheet, .vault, .scrim, .coach, .coachscrim, .sheet-in');
         if (ov && !ov.contains(el)) { covered = true; break; }
         miss++;
       }
@@ -3095,6 +3098,38 @@ const DOMAIN_SPEECH = `(() => {
     + `(${tapCanary.bad.length} reported)`);
   await page.evaluate(() => { const b = document.getElementById('tap-canary'); if (b) b.remove(); });
   await page.waitForTimeout(80);
+  /* Make a Top 10's steps (2026-12-02), in every sweep below. A screen that
+     is not in these lists has had neither a 44pt pass nor a Dynamic Type,
+     contrast or VoiceOver one - and the picker was not in them from the day
+     it was built until the day it was rebuilt as a search. */
+  const PICK_SCREENS = [
+    ['Make a Top 10, nothing typed', () => {
+      if (!(S.done || []).length) { const t = makeTopic({});
+        S.done = [{ topicId: t.id, title: t.title, domain: 'movie', ranked: CAT.slice(0, 10).map(f => f.id) }]; }
+      if ((S.topic && S.topic.domain) !== 'movie') S.topic = makeTopic({});
+      S.pick = { q: '', searched: null, film: null, y: 0 }; S.scene = 'pick'; save(); render();
+    }],
+    ['Make a Top 10, suggestions', () => {
+      if (!(S.done || []).length) { const t = makeTopic({});
+        S.done = [{ topicId: t.id, title: t.title, domain: 'movie', ranked: CAT.slice(0, 10).map(f => f.id) }]; }
+      if ((S.topic && S.topic.domain) !== 'movie') S.topic = makeTopic({});
+      S.pick = { q: 'crime d', searched: null, film: null, y: 0 }; S.scene = 'pick'; save(); render();
+    }],
+    ['Make a Top 10, results', () => {
+      if (!(S.done || []).length) { const t = makeTopic({});
+        S.done = [{ topicId: t.id, title: t.title, domain: 'movie', ranked: CAT.slice(0, 10).map(f => f.id) }]; }
+      if ((S.topic && S.topic.domain) !== 'movie') S.topic = makeTopic({});
+      const q = 'disney animated movies of the 2000s';
+      S.pick = { q, searched: q, film: null, y: 0 }; S.scene = 'pick'; save(); render();
+    }],
+    ['Make a Top 10, a film', () => {
+      if (!(S.done || []).length) { const t = makeTopic({});
+        S.done = [{ topicId: t.id, title: t.title, domain: 'movie', ranked: CAT.slice(0, 10).map(f => f.id) }]; }
+      if ((S.topic && S.topic.domain) !== 'movie') S.topic = makeTopic({});
+      const g = CAT.find(f => f.t === 'The Godfather');
+      S.pick = { q: 'godfather', searched: 'godfather', film: g.id, y: 0 }; S.scene = 'pick'; save(); render();
+    }],
+  ];
   const TAP_SCREENS = [
     ['the splash', () => { localStorage.clear(); S.scene = 'intro'; S.seen = false; S.introSeen = 0; save(); render(); }],
     ['the browse screen', () => { S.scene = 'build'; S.seen = true; S.tipDone = true; S.tray = []; save(); render(); }],
@@ -3120,6 +3155,7 @@ const DOMAIN_SPEECH = `(() => {
       S.scene = 'topic'; save(); render();
     }],
     ['Browse, your Top 10s compared', BROWSE_COMPARED],
+    ...PICK_SCREENS,
   ];
   for (const [where, fn] of TAP_SCREENS) {
     await page.evaluate(fn);
@@ -3191,6 +3227,7 @@ const DOMAIN_SPEECH = `(() => {
        comparison rows - their one line, their ten, the key - had never been
        through the Dynamic Type, contrast or VoiceOver sweeps at all. */
     ['Browse, your Top 10s compared', BROWSE_COMPARED],
+    ...PICK_SCREENS,
   ];
   /* In more than one font.
 
@@ -3964,13 +4001,27 @@ const DOMAIN_SPEECH = `(() => {
     `all ${kwNames.length} fillable keywords are named as a person would write them`
     + (kwBad.length ? ` — ${kwBad.length} are not: ${kwBad.slice(0, 4).join(', ')}` : ''));
 
-  console.log('\n── The picker ───────────────────────────────────');
+  /* ── Make a Top 10, as a search (2026-12-02, Mischa) ──────────────────
+     On the film page's "Pick a different film" button: "Why would we need
+     this button? It should just behave like a normal search, with
+     suggestions as you type, once you select one of the suggestions (or hit
+     Search) you see all the matching results, then you tap one to see the
+     details page."
+
+     Three steps - SEARCH, RESULTS, DETAILS - and Back is always one step.
+     The promises the old screen made are all still here, asserted at the
+     step that keeps them now: a typed SENTENCE becomes a named list (in the
+     results), a PREFIX offers what it could become (as suggestions), and
+     NOTHING offered anywhere is a list that cannot be filled. */
+  console.log('\n── Make a Top 10: search, results, details ──────');
 
   await page.evaluate(() => {
     localStorage.clear(); S.seen = true; S.tipDone = true;
     const t = window.makeTopic({ domain: 'movie' });
     S.done = [{ topicId: t.id, title: 'Top 10 Movies of All Time', domain: 'movie',
                 ranked: CAT.slice(0, 10).map(f => f.id) }];
+    S.topic = t; S.tray = [];
+    S.pick = { q: 'left over from last time', searched: 'left over from last time', film: null, y: 0 };
     S.scene = 'you'; save(); render();
   });
   await page.waitForTimeout(200);
@@ -3979,58 +4030,221 @@ const DOMAIN_SPEECH = `(() => {
     'a finished list unlocks a way to start a custom one');
   await page.locator('[data-act="pick"]').click();
   await page.waitForTimeout(250);
-  check((await page.locator('.topbar h1').innerText()).trim() === 'Make a Top 10',
-    'which opens the picker');
+  check(await page.evaluate(() => S.scene) === 'pick', 'which opens the picker');
 
-  const typed = async (text) => {
-    await page.fill('#pq', text);
+  /* The three steps, read the same way every time. Every helper below reads
+     or acts only on what is there, so a step that fails to appear fails the
+     check that asked for it, by name, rather than a 30-second timeout. */
+  const pickNow = () => page.evaluate(() => {
+    const txt = el => el ? el.textContent.replace(/\s+/g, ' ').trim() : '';
+    const num = el => Number((txt(el).match(/\d+/) || [0])[0]);
+    const qi = document.querySelector('#pq');
+    const back = document.querySelector('.navback');
+    const br = back && back.getBoundingClientRect();
+    const h1 = document.querySelector('#pickq, #pickfilmname');
+    const a = document.activeElement;
+    const p = window.S.pick;
+    return {
+      scene: window.S.scene,
+      step: !p ? null : p.film != null ? 'film' : p.searched ? 'results' : 'field',
+      field: qi ? qi.value : null,
+      expanded: qi ? qi.getAttribute('aria-expanded') : null,
+      sugs: [...document.querySelectorAll('#picksug [role="option"]')].map(o => ({
+        text: o.dataset.pickq, kind: txt(o.querySelector('.sk')).replace(/^,\s*/, ''),
+        h: Math.round(o.getBoundingClientRect().height) })),
+      title: txt(document.querySelector('.topbar h1')),
+      heading: txt(document.querySelector('#pickq')),
+      count: txt(document.querySelector('#pickcount')),
+      lists: [...document.querySelectorAll('#pickres [data-topicpage]')].map(b => ({
+        lede: txt(b.querySelector('.lvl')), name: txt(b.querySelector('.t')),
+        n: num(b.querySelector('.why')), crit: JSON.parse(b.dataset.topicpage) })),
+      films: [...document.querySelectorAll('#pickres [data-pickfilm]')].map(b => ({
+        id: Number(b.dataset.pickfilm), t: txt(b.querySelector('.t')) })),
+      filmName: txt(document.querySelector('#pickfilmname')),
+      filmLede: txt(document.querySelector('.filmhead .lvl')),
+      filmLists: [...document.querySelectorAll('.filmlists [data-topicpage]')].map(b => ({
+        name: txt(b.querySelector('.t')), n: num(b.querySelector('.why')) })),
+      short: txt(document.querySelector('.pickshort')),
+      first: txt(document.querySelector('#pickres section .section-h')),
+      nothing: /Nothing with ten behind it/.test(document.body.innerText),
+      back: back ? { text: txt(back), label: back.getAttribute('aria-label') || '',
+        w: Math.round(br.width), h: Math.round(br.height), left: Math.round(br.left),
+        aboveTitle: !!h1 && br.bottom <= h1.getBoundingClientRect().top + 1 } : null,
+      focus: !a ? null : a.id || (a.dataset && a.dataset.pickfilm ? 'film:' + a.dataset.pickfilm : a.tagName.toLowerCase()),
+      live: txt(document.getElementById('live')),
+      y: Math.round(window.scrollY),
+      swap: /Pick a different film/i.test(document.body.innerText)
+        || document.querySelectorAll('[data-act="pickfilmback"], .filmswap').length > 0,
+    };
+  });
+  const typeIn = async text => {
+    if (await page.locator('#pq').count()) await page.fill('#pq', text);
     await page.waitForTimeout(320);          // the field debounces at 160ms
-    return page.evaluate(() => ({
-      name: (document.querySelector('.pickname') || {}).textContent || '',
-      supply: (document.querySelector('.picksupply') || {}).textContent || '',
-      lede: (document.querySelector('.pickpick .lvl') || {}).textContent || '',
-      short: ((document.querySelector('.pickshort') || {}).textContent || '')
-        .replace(/\s+/g, ' ').trim(),
-      narrow: [...document.querySelectorAll('.sug-topic .t')].map(e => e.textContent.trim()),
-      counts: [...document.querySelectorAll('.sug-topic .why')]
-        .map(e => Number((e.textContent.match(/\d+/) || [0])[0])),
-      nothingMatches: /Nothing with ten behind it/.test(document.body.innerText),
-    }));
+    return pickNow();
   };
+  const goBack = async () => {
+    if (await page.locator('.navback').count()) await page.locator('.navback').click();
+    await page.waitForTimeout(260);
+    return pickNow();
+  };
+  const toField = async () => {
+    for (let i = 0; i < 3 && await page.locator('#pq').count() === 0; i++) await goBack();
+  };
+  // Return pressed straight after typing - inside the debounce window, on
+  // purpose: it must search what is in the field, not what was there 160ms ago.
+  const search = async text => {
+    await toField();
+    if (await page.locator('#pq').count()) {
+      await page.fill('#pq', text);
+      await page.press('#pq', 'Enter');
+    }
+    await page.waitForTimeout(320);
+    return pickNow();
+  };
+  const listCount = r => [r.lists.length && `${r.lists.length} list${r.lists.length === 1 ? '' : 's'}`,
+    r.films.length && `${r.films.length} movie${r.films.length === 1 ? '' : 's'}`].filter(Boolean).join(' and ');
 
-  // A SENTENCE becomes a named list.
-  const phrase = await typed('crime dramas');
-  check(phrase.name === 'Crime Dramas',
-    `a typed sentence becomes a named list ("${phrase.name}")`);
-  check(/^187 movies/.test(phrase.supply),
-    `carrying the number of titles behind it ("${phrase.supply}")`);
-  check(phrase.narrow.length > 0 && !phrase.nothingMatches,
-    `and the list below offers what to add next (${phrase.narrow.slice(0, 3).join(', ')})`);
+  // STEP ONE, empty: what the screen has always offered cold.
+  const cold = await pickNow();
+  check(cold.title === 'Make a Top 10' && cold.step === 'field' && cold.field === ''
+    && cold.expanded === 'false' && cold.sugs.length === 0,
+    'it opens on an empty field, not on what was open last time, with no suggestions out (aria-expanded="false")');
+  const coldOffers = await page.evaluate(() => ({
+    popular: document.querySelectorAll('#pickbelow [data-pickq]').length,
+    films: document.querySelectorAll('#pickbelow [data-pickfilm]').length }));
+  check(coldOffers.popular >= 6 && coldOffers.films >= 6,
+    `and with nothing typed it offers what it always did: popular subjects (${coldOffers.popular}) and films (${coldOffers.films})`);
+
+  const combo = await page.evaluate(() => {
+    const qi = document.querySelector('#pq');
+    const lb = document.getElementById(qi.getAttribute('aria-controls') || '');
+    return { role: qi.getAttribute('role'), auto: qi.getAttribute('aria-autocomplete'),
+      lb: lb ? lb.getAttribute('role') : null, label: qi.getAttribute('aria-label') || '',
+      enter: qi.getAttribute('enterkeyhint'), form: !!qi.closest('form') };
+  });
+  check(combo.role === 'combobox' && combo.auto === 'list' && combo.lb === 'listbox' && !!combo.label,
+    `the field is a combobox that owns a listbox of suggestions ("${combo.label}")`);
+  check(combo.enter === 'search' && combo.form,
+    'and its Return key reads Search, inside a form that submits');
+
+  // STEP ONE, typing: suggestions, and they move with the words.
+  const cri = await typeIn('cri');
+  check(cri.expanded === 'true' && cri.sugs.length >= 3 && cri.sugs.length <= 6,
+    `suggestions appear as you type, a handful (${cri.sugs.map(s => s.text).join(', ')})`);
+  check(cri.sugs[0] && cri.sugs[0].text === 'Crime' && cri.sugs[0].kind === 'Genre',
+    `most relevant first ("${cri.sugs[0] && cri.sugs[0].text}", ${cri.sugs[0] && cri.sugs[0].kind})`);
+  check(cri.sugs.every(s => s.h >= 44 && !!s.kind),
+    `each one row, at least 44pt (${Math.min(...cri.sugs.map(s => s.h))}), saying what kind of thing it is`);
+  const crid = await typeIn('crime d');
+  check(crid.sugs[0] && crid.sugs[0].text === 'Crime Dramas' && crid.sugs[0].kind === 'List'
+    && crid.sugs.map(s => s.text).join() !== cri.sugs.map(s => s.text).join(),
+    `and they update as you type: "crime d" completes to lists (${crid.sugs.slice(0, 3).map(s => s.text).join(', ')})`);
+  check(/^\d+ suggestions?$/.test(crid.live), `how many there are is said to VoiceOver ("${crid.live}")`);
+  /* A suggestion COMPLETES a word. The matcher finds "d" inside "murder" and
+     "man" inside "romance" - right for results, wrong as a completion. */
+  const man = await typeIn('man');
+  check(crid.sugs.every(s => /(^|\s)d/i.test(s.text.replace(/^Crime /, '')))
+    && man.sugs.length > 0 && man.sugs.every(s => /(^|[\s:-])man/i.test(s.text)),
+    `each one completes a word rather than matching inside one ("man": ${man.sugs.slice(0, 4).map(s => s.text).join(', ')})`);
+  await noBritishSpelling('Make a Top 10, typing');
+  await noJargon('Make a Top 10, typing');
+  const godf = await typeIn('godf');
+  check(godf.sugs.some(s => s.text === 'The Godfather' && s.kind === 'Movie'),
+    `a film is suggested by its title (${godf.sugs.map(s => s.text).join(', ')})`);
+  const hitch = await typeIn('hitch');
+  check(hitch.sugs.some(s => s.text === 'Alfred Hitchcock' && s.kind === 'Director'),
+    'and a director by part of a name');
+  // A PREFIX still offers what it could become.
+  const zom = await typeIn('zom');
+  check(zom.sugs.some(s => s.text === 'Zombie'),
+    `a prefix offers tags to choose (${zom.sugs.slice(0, 4).map(s => s.text).join(', ')})`);
+
+  /* EVERY SUGGESTION IS A PROMISE: choosing it has to find the thing it
+     named. A suggestion that leads to results without itself in them teaches
+     that the suggestions are decoration. Swept through the app's own
+     functions over half-typed queries of every shape. */
+  const sugSweep = await page.evaluate(() => {
+    const out = [];
+    for (const q of ['c', 'cri', 'crime d', 'crime dramas', 'zom', 'hitch', '90s sci', 'disney anim',
+                     'disney animated movies of the 2000s', 'godf', 'alien', 'heist', 'the dark', 'man',
+                     'western 6', 'pixar', 'spider-man', 'star wars']) {
+      const all = window.pickSuggestions(q, 'movie');
+      for (const s of all) {
+        const r = window.pickResults(s.text, 'movie');
+        const first = r.lists[0] && window.tagsTopic(r.lists[0].tags, 'movie');
+        out.push({ q, text: s.text, kind: s.kind, many: all.length,
+          ok: s.kind === 'Movie' ? r.films.some(f => f.t === s.text)
+            : s.kind === 'List' ? !!first && first.title === s.text
+            : !!r.lists[0] && r.lists[0].tags.some(t => t.label === s.text),
+          fills: r.lists.every(l => l.n >= 10
+            && window.supply(window.tagsTopic(l.tags, 'movie')) === l.n) });
+      }
+    }
+    return out;
+  });
+  check(sugSweep.length >= 50, `swept ${sugSweep.length} suggestions across eighteen half-typed queries`);
+  check(sugSweep.every(s => s.many <= 6), 'never more than a handful (6) at once');
+  const lost = sugSweep.filter(s => !s.ok);
+  check(lost.length === 0,
+    'every suggestion finds what it named: a list leads its results, a film is among them, a subject names the first list'
+    + (lost.length ? ` — ${lost.length} do not: ${lost.slice(0, 3).map(s => `${s.text} (${s.kind}, from "${s.q}")`).join('; ')}` : ''));
+  check(sugSweep.every(s => s.fills),
+    'and every list any of them leads to can be filled, at the count it shows');
+
+  // STEP TWO: choosing a suggestion shows the results.
+  await typeIn('crime d');
+  await page.locator('#picksug [data-pickq="Crime Dramas"]').click();
+  await page.waitForTimeout(320);
+  const chose = await pickNow();
+  check(chose.step === 'results' && chose.heading === '“Crime Dramas”',
+    `choosing a suggestion shows its results (${chose.heading})`);
+  check(chose.lists[0] && chose.lists[0].name === 'Crime Dramas' && chose.lists[0].n === 187,
+    `a sentence becomes a named list, leading them, with the titles behind it ("${chose.lists[0] && chose.lists[0].name}", ${chose.lists[0] && chose.lists[0].n})`);
+  const narrower = chose.lists.slice(1);
+  const both = l => [].concat(l.crit.genre || []).includes('Crime') && [].concat(l.crit.genre || []).includes('Drama');
+  check(narrower.length > 0 && narrower.every(both) && !chose.nothing,
+    `then the narrower lists inside it, every one still Crime and Drama (${narrower.slice(0, 3).map(l => l.name).join(', ')})`);
+  check(chose.count === listCount(chose), `the results say how many ("${chose.count}")`);
+  check(chose.live.startsWith(chose.count) && chose.live.includes('Crime Dramas'),
+    `and say it aloud ("${chose.live}")`);
+  check(chose.focus === 'pickq', 'focus moves to the results heading, so VoiceOver starts at the top of what changed');
+  check(!!chose.back && chose.back.text === 'Search' && chose.back.label === 'Back to Search'
+    && chose.back.h >= 44 && chose.back.w >= 44 && chose.back.left <= 24 && chose.back.aboveTitle,
+    `a standard back at the top left: a chevron and the step it returns to ("${chose.back && chose.back.text}", ${chose.back && chose.back.w}x${chose.back && chose.back.h}pt)`);
+  check(chose.field === null && chose.sugs.length === 0, 'with the field and its suggestions out of the way');
+
+  // Back, one step: to the field, with the words still in it.
+  const fieldAgain = await goBack();
+  check(fieldAgain.step === 'field' && fieldAgain.field === 'Crime Dramas' && fieldAgain.focus === 'pq',
+    `Back from the results returns to the field with the query kept and focus in it ("${fieldAgain.field}")`);
+  check(fieldAgain.expanded === 'true' && fieldAgain.sugs.length > 0,
+    'and the suggestions for it out again');
+
+  // STEP TWO, the other way in: Search (Return).
+  const ret = await search('crime dramas');
+  check(ret.step === 'results' && ret.heading === '“crime dramas”' && ret.lists[0] && ret.lists[0].name === 'Crime Dramas',
+    'Search (Return) shows the results for exactly what is in the field, even straight after typing');
 
   // Plurals and surnames — the two ways a sentence is written and a tag is not.
   for (const [text, want] of [['zombie comedies', 'Zombie Comedies'],
                               ['heist thrillers', 'Heist Thrillers'],
                               ['hitchcock', 'Hitchcock Movies'],
                               ['90s sci-fi', 'Sci-Fi Movies of the 90s']]) {
-    const r = await typed(text);
-    check(r.name === want, `"${text}" resolves to ${want} ("${r.name}")`);
+    const r = await search(text);
+    check(r.lists[0] && r.lists[0].name === want, `"${text}" resolves to ${want} ("${r.lists[0] && r.lists[0].name}")`);
   }
 
-  // THE NEAR MISS, which is the common path and not an edge case.
-  const miss = await typed('disney animated movies of the 2000s');
+  // THE NEAR MISS, which is the common path and not an edge case. It lives
+  // in the results now, where there is room to say it.
+  const miss = await search('disney animated movies of the 2000s');
   check(/has only 7 movies/.test(miss.short) && /needs ten/i.test(miss.short),
-    `a sentence that cannot fill says so, with the number ("${miss.short}")`);
-  check(miss.name === 'Disney Animated Movies',
-    `and the nearest thing that CAN fill is offered instead ("${miss.name}")`);
-  check(/2000s/.test(miss.lede),
-    `saying what was given up to get there ("${miss.lede}")`);
-  check(!miss.nothingMatches,
-    'and never "nothing matches" directly beneath a card that matched');
-
-  // A PREFIX becomes tags to pick.
-  const prefix = await typed('zom');
-  check(prefix.narrow.includes('Zombie'),
-    `a prefix offers tags to choose (${prefix.narrow.slice(0, 4).join(', ')})`);
+    `a sentence that cannot fill says so in its results, with the number ("${miss.short}")`);
+  check(miss.lists[0] && miss.lists[0].name === 'Disney Animated Movies',
+    `and the nearest thing that CAN fill leads them ("${miss.lists[0] && miss.lists[0].name}")`);
+  check(/2000s/.test(miss.lists[0] && miss.lists[0].lede),
+    `saying what was given up to get there ("${miss.lists[0] && miss.lists[0].lede}")`);
+  check(!miss.nothing,
+    'and never "nothing matches" directly beneath a list that matched');
 
   /* THE PROMISE THAT MATTERS: nothing offered anywhere on this screen is a
      list that cannot be filled. A picker that suggests an impossible list
@@ -4047,7 +4261,9 @@ const DOMAIN_SPEECH = `(() => {
 
        Narrow tags are chosen on purpose: with "heist" or "zombie" selected,
        most of the tag space intersects to nothing, so a picker that does not
-       re-check supply offers rooms that are empty. */
+       re-check supply offers rooms that are empty. Since 2026-12-02 this is
+       the path a typed "heist t" completes through, and the path a list's
+       results find the narrower lists inside it by. */
     for (const seed of ['keyword:heist', 'keyword:zombie', 'studio:Walt Disney Pictures',
                         'director:Alfred Hitchcock', 'keyword:time travel']) {
       const tag = space.find(t => t.key === seed);
@@ -4068,29 +4284,70 @@ const DOMAIN_SPEECH = `(() => {
   check(everyOffer.every(o => o.n === o.real),
     'the count shown beside a tag is the count the combined list would really have');
 
-  // Picking a tag narrows, and the chip can be taken off again.
-  await page.fill('#pq', '');
+  // A keyboard walks the suggestions without leaving the field.
+  await toField();
+  await typeIn('hitch');
+  await page.press('#pq', 'ArrowDown');
+  const kb = await page.evaluate(() => {
+    const qi = document.querySelector('#pq');
+    const id = qi.getAttribute('aria-activedescendant');
+    const o = id && document.getElementById(id);
+    return { id, sel: o && o.getAttribute('aria-selected'), text: o && o.dataset.pickq,
+      focus: document.activeElement === qi };
+  });
+  check(kb.id === 'ps-0' && kb.sel === 'true' && kb.focus,
+    `an arrow key walks the suggestions with focus still in the field (aria-activedescendant → "${kb.text}")`);
+  await page.press('#pq', 'Enter');
   await page.waitForTimeout(320);
-  await page.locator('.sug-topic').first().click();
+  const kbr = await pickNow();
+  check(kbr.step === 'results' && kbr.heading === `“${kb.text}”`,
+    'and Return searches for the one highlighted');
+
+  // The field's clear, and the cold start it returns to.
+  await toField();
+  await typeIn('heist');
+  await page.locator('[data-act="pickclear"]').click();
   await page.waitForTimeout(250);
-  const picked = await page.evaluate(() => ({
-    chips: document.querySelectorAll('.chips.picked .chip').length,
-    field: (document.querySelector('#pq') || {}).value,
-    card: (document.querySelector('.pickname') || {}).textContent,
+  const cleared = await pickNow();
+  check(cleared.field === '' && cleared.focus === 'pq' && cleared.expanded === 'false'
+    && await page.locator('#pickbelow [data-pickq]').count() >= 6,
+    'clearing the field keeps focus in it and brings back what it offers cold');
+
+  // A popular subject is a search for its own words.
+  const popular = await page.locator('#pickbelow [data-pickq]').first().getAttribute('data-pickq');
+  await page.locator('#pickbelow [data-pickq]').first().click();
+  await page.waitForTimeout(320);
+  const pop = await pickNow();
+  check(pop.step === 'results' && pop.heading === `“${popular}”` && pop.lists.length > 1,
+    `a popular subject shows its results (${popular}: ${pop.lists.slice(0, 3).map(l => l.name).join(', ')})`);
+
+  /* STEP THREE for a list is its page, the same page a list opens from
+     Browse (2026-12-02, Mischa: "you see all the matching results, then you
+     tap one to see the details page"). It went straight to the build screen
+     until this change; the details page is where you see who has made a Top
+     10 for it before you make yours, and Back returns to the same results. */
+  const heist = await search('heist thrillers');
+  await noBritishSpelling('Make a Top 10, results');
+  await noJargon('Make a Top 10, results');
+  check(heist.lists[0] && heist.lists[0].name === 'Heist Thrillers', 'a list among the results');
+  await page.locator('#pickres [data-topicpage]').first().click();
+  await page.waitForTimeout(300);
+  const detail = await page.evaluate(() => ({
+    scene: window.S.scene,
+    title: (document.querySelector('.topbar h1') || {}).textContent.trim(),
+    make: !!document.querySelector('[data-topic]'),
   }));
-  check(picked.chips === 1, 'picking a tag puts it on screen as a chip');
-  check(picked.field === '', 'and clears the field, because those words are spent');
-  check(!!picked.card && !/^Top 10 /.test(picked.card), `with the list it now names ("${picked.card}")`);
-
-  await page.locator('.chips.picked .chip').first().click();
-  await page.waitForTimeout(250);
-  check(await page.locator('.chips.picked .chip').count() === 0,
-    'and the chip comes off again');
-
-  // And it starts the list it named.
-  await page.fill('#pq', 'heist thrillers');
-  await page.waitForTimeout(320);
-  await page.locator('[data-pickgo]').first().click();
+  check(detail.scene === 'topic' && detail.title === 'Heist Thrillers',
+    `tapping a list result opens that list's page, as a list does from Browse ("${detail.title}")`);
+  check(detail.make, 'and its page offers Make your Top 10');
+  await page.locator('[data-act="topicback"]').click();
+  await page.waitForTimeout(300);
+  const backToRes = await pickNow();
+  check(backToRes.step === 'results' && backToRes.heading === '\u201cheist thrillers\u201d',
+    `Back from a list's page returns to the same results (${backToRes.step}, ${backToRes.heading})`);
+  await page.locator('#pickres [data-topicpage]').first().click();
+  await page.waitForTimeout(300);
+  await page.locator('[data-topic]').first().click();
   await page.waitForTimeout(300);
   const launched = await page.evaluate(() => ({
     scene: window.S.scene,
@@ -4099,18 +4356,18 @@ const DOMAIN_SPEECH = `(() => {
     offerable: window.offerable(window.S.topic),
   }));
   check(launched.scene === 'build' && launched.title === 'Heist Thrillers',
-    `"Make your Top 10" opens the build screen on that root ("${launched.title}")`);
+    `and Make your Top 10 there opens the build screen on it ("${launched.title}")`);
   check(launched.tray === 0, 'with an empty tray');
   check(launched.offerable, 'and a root that really has ten to give');
-  await noBritishSpelling('the picker');
-  await noJargon('the picker');
 
   /* ── Starting from a film (2026-11-18, Mischa) ──────────────────────────
      "...or starting with a single title (either by searching for it or
      browsing and selecting it)."
 
      Naming a subject from nothing is work; naming a film you love is not.
-     So: pick a film, be shown the lists it is in.
+     So: pick a film, be shown the lists it is in. Since 2026-12-02 that is
+     step three of the search - the film's details page - and Back is how
+     you get to another film.
 
      The hard part is not finding rooms - a film sits in hundreds - it is
      finding the ones that are LISTS. The first version offered the tightest
@@ -4119,53 +4376,134 @@ const DOMAIN_SPEECH = `(() => {
      true; neither is a list. These checks hold the rules that fixed it. */
   console.log('\n── Starting from a film ─────────────────────────');
 
-  await page.evaluate(() => {
+  const pickSeed = st => page.evaluate(st => {
     localStorage.clear(); S.seen = true; S.tipDone = true;
     const t = window.makeTopic({ domain: 'movie' });
     S.done = [{ topicId: t.id, title: 'Top 10 Movies of All Time', domain: 'movie',
                 ranked: CAT.slice(0, 10).map(f => f.id) }];
-    S.pick = { q: '', tags: [], film: null };
-    S.scene = 'pick'; save(); render();
-  });
+    S.topic = t; S.tray = [];
+    S.pick = st; S.scene = 'pick'; save(); render();
+  }, st);
+  await pickSeed({ q: '', searched: null, film: null, y: 0 });
   await page.waitForTimeout(250);
 
   check(await page.locator('[data-pickfilm]').count() >= 6,
     `with nothing typed, films to browse (${await page.locator('[data-pickfilm]').count()})`);
 
-  await page.fill('#pq', 'godfather');
+  const gs = await typeIn('godfather');
+  check(gs.sugs.some(s => s.text === 'The Godfather'), 'typing a title suggests the film');
+  await page.locator('#picksug [data-pickq="The Godfather"]').click();
   await page.waitForTimeout(320);
-  check(await page.locator('[data-pickfilm]').count() >= 1,
-    'and typing a title finds it');
+  const gr = await pickNow();
+  const godRow = gr.films.find(f => f.t === 'The Godfather');
+  check(gr.step === 'results' && !!godRow && gr.films[0].t === 'The Godfather',
+    `choosing it shows the results, the film first (${gr.films.map(f => f.t).join(', ')})`);
 
-  await page.locator('[data-pickfilm]').first().click();
-  await page.waitForTimeout(250);
-  const onFilm = await page.evaluate(() => ({
-    head: (document.querySelector('.filmhead .pickname') || {}).textContent.trim(),
-    lede: (document.querySelector('.filmhead .lvl') || {}).textContent.trim(),
-    offers: [...document.querySelectorAll('.sug-topic .t')].map(e => e.textContent.trim()),
-    counts: [...document.querySelectorAll('.sug-topic .why')]
-      .map(e => Number((e.textContent.match(/\d+/) || [0])[0])),
-    back: document.querySelectorAll('[data-act="pickfilmback"]').length,
-    backBtn: (() => { const b = document.querySelector('[data-act="pickfilmback"]');
-      return b ? { text: b.textContent.trim(), btn: b.classList.contains('btn'),
-        h: Math.round(b.getBoundingClientRect().height), border: getComputedStyle(b).borderTopWidth } : null; })(),
-    // the type-ahead must be GONE: you asked what this film is in
-    stillTyping: document.querySelectorAll('[data-pick]').length,
-  }));
-  check(/Godfather/.test(onFilm.head), `picking one leads with the film ("${onFilm.head}")`);
-  check(onFilm.offers.length >= 5,
-    `and the lists it is in (${onFilm.offers.length}: ${onFilm.offers.slice(0, 3).join(' / ')})`);
-  check(onFilm.offers.every(t => !!t && !/^Top 10 /.test(t)), 'each one a list, named in plain words');
-  check(onFilm.counts.every(n => n >= 15),
-    `each with enough behind it to fill, with margin (worst ${Math.min(...onFilm.counts)})`);
-  check(onFilm.back === 1 && onFilm.stillTyping === 0,
-    'and a way back, with the tag type-ahead out of the way');
-  /* Mischa, 2026-11-21: "What does choose another do? Is that a button?"
-     It was a bare accent link reading "Choose another". It says what it does
-     now, and it looks like the thing it is. */
-  check(!!onFilm.backBtn && onFilm.backBtn.text === 'Pick a different film' && onFilm.backBtn.btn
-    && onFilm.backBtn.border !== '0px' && onFilm.backBtn.h >= 44,
-    `which is a real button that says what it does ("${onFilm.backBtn && onFilm.backBtn.text}", ${onFilm.backBtn && onFilm.backBtn.h}px)`);
+  await page.locator(`#pickres [data-pickfilm="${godRow.id}"]`).click();
+  await page.waitForTimeout(260);
+  const onFilm = await pickNow();
+  check(onFilm.step === 'film' && /Godfather/.test(onFilm.filmName),
+    `tapping a film result opens its details page ("${onFilm.filmName}")`);
+  check(onFilm.filmLede === 'Lists it is in', `which says what it is showing ("${onFilm.filmLede}")`);
+  check(onFilm.filmLists.length >= 5,
+    `and the lists it is in (${onFilm.filmLists.length}: ${onFilm.filmLists.slice(0, 3).map(l => l.name).join(' / ')})`);
+  check(onFilm.filmLists.every(l => !!l.name && !/^Top 10 /.test(l.name)), 'each one a list, named in plain words');
+  check(onFilm.filmLists.every(l => l.n >= 15),
+    `each with enough behind it to fill, with margin (worst ${Math.min(...onFilm.filmLists.map(l => l.n))})`);
+  check(onFilm.field === null && onFilm.sugs.length === 0, 'with the field and its suggestions out of the way');
+  check(onFilm.focus === 'pickfilmname', 'focus moves to the film’s name');
+  /* Mischa, 2026-12-02: "Why would we need this button?" It was there
+     because the page had no other way back. It has one now. */
+  check(!!onFilm.back && onFilm.back.text === 'Results' && onFilm.back.label === 'Back to Results'
+    && onFilm.back.h >= 44 && onFilm.back.w >= 44 && onFilm.back.left <= 24 && onFilm.back.aboveTitle,
+    `Back sits top left and says where it goes ("${onFilm.back && onFilm.back.text}", ${onFilm.back && onFilm.back.w}x${onFilm.back && onFilm.back.h}pt)`);
+  check(!onFilm.swap && !gr.swap && !gs.swap,
+    'and there is no "Pick a different film" button at any step');
+  await noBritishSpelling('a film, from Make a Top 10');
+  await noJargon('a film, from Make a Top 10');
+
+  const resAgain = await goBack();
+  check(resAgain.step === 'results' && resAgain.heading === gr.heading
+    && resAgain.films.map(f => f.t).join() === gr.films.map(f => f.t).join(),
+    `Back from the film returns to the same results, for the same query (${resAgain.heading})`);
+  check(resAgain.focus === `film:${godRow.id}`, 'with focus on the film that was opened');
+
+  /* Words that ARE a title are a title search. "Star Wars" also names the
+     genre War, by its plural, and its results used to open on War Movies. */
+  const sw = await search('star wars');
+  check(sw.first === 'Movies' && sw.films[0] && sw.films[0].t === 'Star Wars',
+    `words that are a film's title lead with the film ("star wars": ${sw.first} first, ${sw.films[0] && sw.films[0].t} on top)`);
+
+  /* SCROLL KEPT. Results run long; Back that lands at the top makes you find
+     your place again, which is what "back" exists to spare you. */
+  const many = await search('man');
+  const deep = many.films[many.films.length - 1];
+  await page.evaluate(id => document.querySelector(`#pickres [data-pickfilm="${id}"]`)
+    .scrollIntoView({ block: 'center' }), deep.id);
+  await page.waitForTimeout(150);
+  const yWas = await page.evaluate(() => Math.round(scrollY));
+  await page.locator(`#pickres [data-pickfilm="${deep.id}"]`).click();
+  await page.waitForTimeout(260);
+  const deepFilm = await pickNow();
+  const yBack = await goBack();
+  check(yWas > 300 && deepFilm.step === 'film' && deepFilm.y === 0
+    && Math.abs(yBack.y - yWas) <= 2 && yBack.focus === `film:${deep.id}`,
+    `and where they were scrolled to: ${yWas}px down, the film page opens at the top, Back returns to ${yBack.y}px`);
+
+  // From the cold-start rail there are no results behind the film, so Back
+  // says, and goes, one step: to the field.
+  await toField();
+  await page.fill('#pq', '');
+  await page.waitForTimeout(320);
+  const railId = Number(await page.locator('#pickbelow [data-pickfilm]').first().getAttribute('data-pickfilm'));
+  await page.locator('#pickbelow [data-pickfilm]').first().click();
+  await page.waitForTimeout(260);
+  const fromRail = await pickNow();
+  const railBack = await goBack();
+  check(fromRail.step === 'film' && fromRail.back && fromRail.back.text === 'Search'
+    && railBack.step === 'field' && railBack.focus === `film:${railId}`,
+    'a film taken from the rail goes Back to the field it came from, and says so ("Search")');
+
+  /* RELOADING MID-FLOW lands on the step it left, and Back still knows the
+     way. The state is the step: nothing about where you are lives only in
+     the page. */
+  const godId = godRow.id;
+  await pickSeed({ q: 'godfather', searched: 'godfather', film: godId, y: 0 });
+  await page.waitForTimeout(200);
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForTimeout(450);
+  const rlFilm = await pickNow();
+  check(rlFilm.step === 'film' && /Godfather/.test(rlFilm.filmName) && rlFilm.back && rlFilm.back.text === 'Results',
+    'a reload on a film page comes back to it');
+  const rlRes = await goBack();
+  check(rlRes.step === 'results' && rlRes.heading === '“godfather”',
+    'and Back still leads to the results it was found in');
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForTimeout(450);
+  const rlRes2 = await pickNow();
+  check(rlRes2.step === 'results' && rlRes2.heading === '“godfather”' && rlRes2.films.length > 0,
+    'a reload on the results comes back to the results');
+  await goBack();
+  await typeIn('zombie com');
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForTimeout(450);
+  const rlField = await pickNow();
+  check(rlField.step === 'field' && rlField.field === 'zombie com' && rlField.sugs.length > 0,
+    `and a reload mid-word keeps the words and their suggestions (${rlField.sugs.slice(0, 2).map(s => s.text).join(', ')})`);
+
+  /* A picker saved by the build before this one: { q, tags, film }. Its film
+     keeps its page with the words it was found by behind it, and its chips
+     become the words they stood for. */
+  await pickSeed({ q: 'godfather', tags: [], film: godId });
+  await page.waitForTimeout(200);
+  const oldFilm = await pickNow();
+  const oldFilmBack = await goBack();
+  await pickSeed({ q: '', tags: ['genre:Crime', 'decade:1970'], film: null });
+  await page.waitForTimeout(200);
+  const oldChips = await pickNow();
+  check(oldFilm.step === 'film' && oldFilmBack.step === 'results' && oldFilmBack.heading === '“godfather”'
+    && oldChips.step === 'results' && oldChips.lists[0] && oldChips.lists[0].name === 'Crime Movies of the 70s',
+    `a picker saved by the old build reopens on a step: its film, or its chips as words ("${oldChips.lists[0] && oldChips.lists[0].name}")`);
 
   /* THE INVARIANT: every room offered actually contains the film. A rule that
      builds roots from shapes rather than from the film's own tags could pass
@@ -4196,9 +4534,17 @@ const DOMAIN_SPEECH = `(() => {
   check(containsIt.every(o => o.n >= 15),
     `and none is one tagging decision from not existing (worst ${Math.min(...containsIt.map(o => o.n))})`);
 
-  // Taking one starts that list.
-  const want = onFilm.offers[0];
-  await page.locator('.sug-topic').first().click();
+  // Taking one opens that list's page, and Make your Top 10 there starts it.
+  await pickSeed({ q: 'godfather', searched: 'godfather', film: godId, y: 0 });
+  await page.waitForTimeout(250);
+  const want = (await pickNow()).filmLists[0].name;
+  await page.locator('.filmlists [data-topicpage]').first().click();
+  await page.waitForTimeout(300);
+  const page1 = await page.evaluate(() => ({ scene: window.S.scene,
+    title: (document.querySelector('.topbar h1') || {}).textContent.trim() }));
+  check(page1.scene === 'topic' && page1.title === want,
+    `taking one opens that list's page ("${page1.title}")`);
+  await page.locator('[data-topic]').first().click();
   await page.waitForTimeout(300);
   const opened = await page.evaluate(() => ({
     scene: window.S.scene,
@@ -4206,7 +4552,7 @@ const DOMAIN_SPEECH = `(() => {
     holds: window.supply(window.S.topic),
   }));
   check(opened.scene === 'build' && opened.title === want,
-    `taking one opens the build screen on it ("${opened.title}")`);
+    `and Make your Top 10 there opens the build screen on it ("${opened.title}")`);
   check(opened.holds >= 10, `with ${opened.holds} to choose from`);  // 10, not TEN: that constant lives in the page, not here
 
   /* ── Every list in the pool is one the wall can actually carry ──────────

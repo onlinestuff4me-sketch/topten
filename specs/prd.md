@@ -956,6 +956,57 @@ with converge. The picker already reads whole phrases, so the helper only
 answers what it cannot. On device, so it costs nothing per use. Not taken: no
 AI help at all; an assistant that suggests picks.
 
+**Amended 2026-12-02 (Mischa, review round 3) — Make a Top 10 is a normal
+search, in three steps.** On the film page, of the *Pick a different film*
+button built for him on 2026-11-21: *"Why would we need this button? It
+should just behave like a normal search, with suggestions as you type, once
+you select one of the suggestions (or hit Search) you see all the matching
+results, then you tap one to see the details page."* So:
+
+1. **The field, with suggestions as you type** — at most six, one 48pt row
+   each, saying what each is (*List*, *Movie*, *Genre*, *Director*,
+   *Subject*, *Decade*, *Studio*). They come from the matcher above, not a
+   new one: a whole phrase is offered as its list (or the nearest that
+   fills), the last word completes on top of what the earlier words name
+   (*"crime d"* → *Crime Dramas*, *Crime Detective Movies*), and films match
+   by title. A suggestion must complete a word — without that rule *"crime
+   d"* offered *Crime Murder Movies* and *"man"* offered *Romance*. Nothing
+   typed shows what it showed before.
+2. **Results**, from a suggestion or from Search/Return: the query as the
+   heading, a count (*"13 lists and 4 movies"*), the lists — the one the
+   words name first, then narrower ones — and the films. **The near miss
+   lives here now** (*"Disney Animated Movies of the 2000s has only 7
+   movies. A Top 10 needs ten."*, then *Without 2000s* on the nearest list
+   that fills). An exact film title puts films first.
+3. **Details**: a film opens its page (*Lists it is in*); **a list opens its
+   page**, the same page a list opens from Browse, where *Make your Top 10*
+   starts it. Until this change a list in the picker went straight to the
+   build screen; Mischa's *"tap one to see the details page"* is why it
+   doesn't now (Claude's reading of his words, flagged in round 4).
+
+**Back goes back one step**, top left, a chevron and the previous step's
+name (*Search*, *Results*), so *Pick a different film* is gone: details →
+results keeps the query, the scroll and focus on what you opened; results →
+the field keeps the query with its suggestions. **Tag chips are gone**:
+narrowing one tag at a time does not fit a standard search, so you narrow by
+typing more words, and results list the narrower lists. **"Make a Top 10"
+from the toolbar starts on an empty field** — it is an action, not a place
+(Req 18); a reload still returns to the step you were on, and old saved
+state migrates (a saved film opens on its page with its results behind it).
+The field is a combobox (`aria-expanded`, `aria-controls`, a listbox of
+options, arrow keys and Enter), the results count is announced and focus
+moves to the results heading or the film's name.
+
+*Acceptance (added):* suggestions appear and update as you type, at most six,
+each completing a word; choosing one or pressing Return shows results; every
+suggestion leads to what it named; a film result opens its page; a list
+result opens that list's page, Back returns to the same results, and *Make
+your Top 10* there opens the build screen on it with an empty tray; Back from
+a film keeps query, scroll and focus; Back from results keeps the query; no
+*Pick a different film* anywhere; all four states in the 44pt, Dynamic Type,
+contrast and VoiceOver sweeps. About 55 new checks, 32 of them falsified by
+putting the bug in; suites 605 → 688 with the Browse changes of the same day.
+
 **17. Starting from a film (built 2026-11-18/19).** The third way into a
 root, and the one that asks least: naming a subject from nothing is work,
 naming a film you love is not. Search the field for a title or take one from
