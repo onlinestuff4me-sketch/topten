@@ -219,33 +219,47 @@ const SCREENS = {
     },
   },
 
-  picker: {
-    what: 'Start a list — the empty state, what it offers cold',
+  /* Make a Top 10, which became a three-step search on 2026-12-02: the
+     field with its suggestions, the results a search gives, a film's page.
+     `picker-empty` is the field before anything is typed. */
+  'picker-empty': {
+    what: 'Make a Top 10 — nothing typed yet, what it offers cold',
     seed: (h) => {
       eval(h.prep); const makeDone = eval(h.makeDone);
       S.done = [makeDone({ domain: 'movie' })];
-      S.pick = { q: '', tags: [], film: null };
+      S.pick = { q: '', searched: null, film: null, y: 0 };
+      S.scene = 'pick'; save(); render();
+    },
+  },
+
+  picker: {
+    what: 'Make a Top 10, step 1 — suggestions as you type',
+    seed: (h) => {
+      eval(h.prep); const makeDone = eval(h.makeDone);
+      S.done = [makeDone({ domain: 'movie' })];
+      S.pick = { q: 'crime d', searched: null, film: null, y: 0 };
       S.scene = 'pick'; save(); render();
     },
   },
 
   'picker-typed': {
-    what: 'Start a list — a phrase that cannot fill, and the answer',
+    what: 'Make a Top 10, step 2 — results, for a phrase that cannot fill',
     seed: (h) => {
       eval(h.prep); const makeDone = eval(h.makeDone);
       S.done = [makeDone({ domain: 'movie' })];
-      S.pick = { q: 'disney animated movies of the 2000s', tags: [], film: null };
+      const q = 'disney animated movies of the 2000s';
+      S.pick = { q, searched: q, film: null, y: 0 };
       S.scene = 'pick'; save(); render();
     },
   },
 
   fromtitle: {
-    what: 'Start a list from a film you love',
+    what: 'Make a Top 10, step 3 — a film, and the lists it is in',
     seed: (h) => {
       eval(h.prep); const makeDone = eval(h.makeDone);
       S.done = [makeDone({ domain: 'movie' })];
       const god = CAT.find(f => f.t === 'The Godfather');
-      S.pick = { q: 'godfather', tags: [], film: god ? god.id : null };
+      S.pick = { q: 'godfather', searched: 'godfather', film: god ? god.id : null, y: 0 };
       S.scene = 'pick'; save(); render();
     },
   },
