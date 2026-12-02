@@ -205,6 +205,20 @@ const VO_SWEEP = `(() => {
 
   return { unnamed, bareNumerals, hiddenTrap: hiddenTrap.slice(0, 4), imgsNoAlt: imgs.slice(0, 4) };
 })()`;
+/* Browse with two of your Top 10s compared: Crime of the 90s as a person
+   would make it (partly shared with Mischa's and the most popular), and TV
+   dramas, which the highest-rated ranking also has. Serialised into the page
+   by page.evaluate, so it reaches nothing outside itself. */
+const BROWSE_COMPARED = () => {
+  const make = (crit, spread) => {
+    const t = makeTopic(crit);
+    const pool = CAT.filter(f => inTopic(f, t)).sort((a, b) => (b.vc || 0) - (a.vc || 0)).slice(0, 24);
+    const ten = (spread ? [0, 3, 1, 6, 9, 4, 13, 17, 11, 21] : [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]).map(i => pool[i]);
+    return { topicId: t.id, title: listName(ten, t), domain: t.domain, ranked: ten.map(f => f.id) };
+  };
+  S.done = [make({ genre: 'Crime', decade: 1990 }, true), make({ domain: 'tv', genre: 'Drama' }, true)];
+  S.tray = []; S.tab = 'browse'; S.scene = 'discover'; save(); render();
+};
 const TAP_SWEEP = `(() => {
   const SEL = 'button, a[href], input, select, textarea, [role="button"], [tabindex]:not([tabindex="-1"])';
   const MIN = 44, out = [];
@@ -550,8 +564,14 @@ const DOMAIN_SPEECH = `(() => {
      the SUBJECT, and what a person makes is a Top 10. The third part of the
      pattern is every phrase that used "list" for somebody's ten, plus
      "topic", which the screens never showed and the badges did: your lists,
-     lists finished, start a list, make this list, Top 10 lists, a topic. */
-  const JARGON = /\b(a Ten|the Ten|your Ten|Tens|takes? on (a|the|this|somebody|someone)|the crowd|shelf|shelves|badge case|reveal your badge|badges? opened|unlock(s|ed)? (this|the) (badge|list|topic)|(your|my|first|own) lists?|lists? (finished|you made|from the community)|start a list|make (this|a|your) list|Top 10 lists?|topics?)\b/i;
+     lists finished, start a list, make this list, Top 10 lists, a topic.
+
+     Amended 2026-12-02 (Mischa: "People by name alone; rankings by rule in
+     plain words, signed by Top Ten"). The retired role line and the three
+     retired ranking names, so none of them outlives the change that renamed
+     it: made this app, Best known, Rated highest, Less obvious, and the three
+     sentences that explained them. */
+  const JARGON = /\b(a Ten|the Ten|your Ten|Tens|takes? on (a|the|this|somebody|someone)|the crowd|shelf|shelves|badge case|reveal your badge|badges? opened|unlock(s|ed)? (this|the) (badge|list|topic)|(your|my|first|own) lists?|lists? (finished|you made|from the community)|start a list|make (this|a|your) list|Top 10 lists?|topics?|made this app|best known|rated highest|less obvious|the ones most people have rated|ordered by score|well scored)\b/i;
   const noJargon = async where => {
     const found = await page.evaluate(re => {
       const rx = new RegExp(re, 'i');
@@ -569,6 +589,29 @@ const DOMAIN_SPEECH = `(() => {
     check(found === null,
       `only the agreed words reach a reader — ${where}`
       + (found === null ? '' : ` (found "${found.word}" in …${found.near.replace(/\s+/g, ' ')}…)`));
+  };
+
+  /* NO GENRE DIRECTORY ON BROWSE (2026-12-02, Mischa picked "Take it off
+     Browse for now"). Genres stay in Make a Top 10. Asserted by what a reader
+     would know the directory by, not by one class name, so a directory
+     rebuilt under new names still fails: no heading about genres or a
+     category, and every list Browse offers to open is one of the few in
+     Today or Lists for you - the directory put every fillable genre on the
+     page as a tile. */
+  const noGenreDirectory = async where => {
+    const dir = await page.evaluate(() => {
+      const links = [...document.querySelectorAll('#app [data-topicpage]')];
+      return {
+        heads: [...document.querySelectorAll('#app h2, #app h3')].map(h => h.textContent.trim())
+          .filter(t => /genre|^(movies|shows|tv shows|books)$/i.test(t)),
+        links: links.length,
+        stray: links.filter(l => !l.closest('.today-slot, [aria-labelledby="b-next"]')).length,
+      };
+    });
+    check(dir.heads.length === 0 && dir.stray === 0 && dir.links <= 6,
+      `Browse has no genre directory — ${where} (${dir.links} lists to open, all in Today or `
+      + `Lists for you` + (dir.heads.length ? `; but found "${dir.heads[0]}"` : '')
+      + (dir.stray ? `; ${dir.stray} outside them` : '') + ')');
   };
 
   // Stack's splash rule, inherited: the first screen must be instant, so it
@@ -2482,6 +2525,7 @@ const DOMAIN_SPEECH = `(() => {
   // Round 5: the blurb under the title described what the cards below it were
   // already showing, so it only pushed the first card down the screen.
   check(await page.locator('.prompt').count() === 0, 'and carries no blurb under the title');
+  await noGenreDirectory('Browse, before you have made a list on it');
 
   // ── The LIST NAME leads, the line under it is subordinate (round 5) ─────
   const type = await page.evaluate(() => [...document.querySelectorAll('.lrow')].map(r => {
@@ -2496,6 +2540,22 @@ const DOMAIN_SPEECH = `(() => {
     `${type[0].claimSize}px line)`);
   check(type.every(t => t.nameSize >= t.claimSize * 1.25),
     'and dominant, not merely larger — at least a quarter again the line under it');
+  /* THE TITLE OF A ROW IS WHATEVER TELLS THE ROWS APART (2026-12-02, Mischa:
+     "What is the leading piece of info, the username or the top 10 list
+     name?"). Here every row is for a different list, so the list's name
+     leads and who made it is the byline under it: first in the row, above
+     the byline, and at a clearly bigger size — never both at one weight. */
+  const cardOrder = await page.evaluate(() => [...document.querySelectorAll('.lrow.card')].map(r => {
+    const n = r.querySelector('.lname'), w = r.querySelector('.lwho b');
+    return { first: r.firstElementChild === n,
+      above: n.getBoundingClientRect().bottom <= w.getBoundingClientRect().top + 0.5,
+      ratio: parseFloat(getComputedStyle(n).fontSize) / parseFloat(getComputedStyle(w).fontSize) };
+  }));
+  check(cardOrder.length === cardCount
+        && cardOrder.every(c => c.first && c.above && c.ratio >= 1.25),
+    `on rows for different lists the list's name leads and who made it is the byline under it `
+    + `(${cardOrder.filter(c => c.first && c.above).length}/${cardOrder.length}, name `
+    + `${Math.min(...cardOrder.map(c => c.ratio)).toFixed(2)}x the byline)`);
   // Since the correction of 2026-08-15 the name IS the topic, so it appears
   // once. Two people on the same topic share a name and are told apart by the
   // line beneath — which is the point of Sam and Theo both being on Crime.
@@ -2654,18 +2714,40 @@ const DOMAIN_SPEECH = `(() => {
      button label. The rule has never been "no paragraphs", it is "nobody
      types anything onto this surface". So a byline is allowed only when both
      halves match a source we ship, character for character; anything else,
-     including a byline with a word added to it, still counts as a stray. */
+     including a byline with a word added to it, still counts as a stray.
+
+     Amended 2026-12-02: a source has no `role` any more. A person's byline is
+     the name alone and a ranking's is its rule and "by Top Ten", both from
+     `SOURCES` and `bylineOf`, so the pair checked is name and signature. */
   const strays = await page.evaluate(() => {
-    const shipped = new Set(window.SOURCES.map(s => `${s.label}\u0000${s.role}`));
+    const shipped = new Set(window.SOURCES.map(s => `${s.label}\u0000${window.bylineOf(s)}`));
     return [...document.querySelectorAll('.lrow')].reduce((n, c) => n +
       [...c.querySelectorAll('p, .ln, .desc, .blurb, .lwho')].filter(el => {
         if (!el.classList.contains('lwho')) return true;
-        const who = el.querySelector('b'), role = el.querySelector('.lrole');
-        return !who || !role
-          || !shipped.has(`${who.textContent.trim()}\u0000${role.textContent.trim()}`);
+        const who = el.querySelector('b'), by = el.querySelector('.lby');
+        return !who || el.children.length !== (by ? 2 : 1)
+          || !shipped.has(`${who.textContent.trim()}\u0000${by ? by.textContent.trim() : ''}`);
       }).length, 0);
   });
   check(strays === 0, 'every line on a card is either the claim or the source it came from');
+
+  /* HOW A TOP 10 SAYS WHO MADE IT (2026-12-02, Mischa: "People by name
+     alone; rankings by rule in plain words, signed by Top Ten"). A person is
+     their name and nothing after it; a ranking is one of three plain-words
+     rules followed by "by Top Ten"; and the shape that says which is still
+     the mark, checked below. */
+  const bylines = await page.evaluate(() => [...document.querySelectorAll('.lrow')].map(r => {
+    const src = window.SOURCES.find(x => x.id === r.dataset.other), w = r.querySelector('.lwho');
+    return { kind: src.kind, said: w.textContent.replace(/\s+/g, ' ').trim(),
+      name: w.querySelector('b').textContent.trim(), by: ((w.querySelector('.lby') || {}).textContent || '').trim() };
+  }));
+  const bylinePeople = bylines.filter(b => b.kind === 'person'), bylineRules = bylines.filter(b => b.kind !== 'person');
+  check(bylinePeople.length >= 1 && bylinePeople.every(b => b.said === b.name && b.by === ''),
+    `a person is shown by name alone (${[...new Set(bylinePeople.map(b => `"${b.said}"`))].join(', ')})`);
+  check(bylineRules.length >= 3
+        && bylineRules.every(b => /^(Most popular|Highest rated|Hidden gems)$/.test(b.name) && b.by === 'by Top Ten'),
+    `a ranking is its rule in plain words, signed by Top Ten `
+    + `(${[...new Set(bylineRules.map(b => `"${b.name} ${b.by}"`))].join(', ')})`);
   /* The shapes `claimFor` can produce. Widened 2026-11-18: a derived list
      states what the derivation found rather than speaking as a person, so
      each ranking rule has its own sentence. "You and ..." takes a multi-word
@@ -2675,10 +2757,10 @@ const DOMAIN_SPEECH = `(() => {
     /^(None of your 10 are|All 10 of yours are|1 of your 10 is|\d of your 10 are) in it\.$/, // a ranking, vs yours
     /^.+ puts .+ above .+\.$/,                       // a person, departing
     /^.+\u2019s number one is .+\.$/,                 // a person, agreeing
-    /^More people have rated .+ than .+\.$/,         // Best known
+    /^More people have rated .+ than .+\.$/,         // Most popular
     /^.+ is the one most people have rated\.$/,
-    /^By score alone, .+ comes (above .+|first)\.$/, // Rated highest
-    /^.+ scores (above .+|highest), on a fraction of the ratings\.$/, // Less obvious
+    /^By score alone, .+ comes (above .+|first)\.$/, // Highest rated
+    /^.+ scores (above .+|highest), on a fraction of the ratings\.$/, // Hidden gems
   ];
   const generated = type.filter(t => SHAPES.some(re => re.test(t.claim)));
   check(generated.length === type.length,
@@ -2738,7 +2820,7 @@ const DOMAIN_SPEECH = `(() => {
       document.documentElement.style.fontSize = px + 'px';
       const out = [...document.querySelectorAll('.lrow')].map(row => {
         const c = row.getBoundingClientRect();
-        const spill = [...row.querySelectorAll('.lhead, .lline, .strip')]
+        const spill = [...row.querySelectorAll('.lname, .lhead, .lline, .lcount, .tengrid')]
           .some(e => { const b = e.getBoundingClientRect();
             return b.left < c.left - 1 || b.right > c.right + 1 || b.bottom > c.bottom + 1; });
         return { spill, h: c.height };
@@ -2798,6 +2880,36 @@ const DOMAIN_SPEECH = `(() => {
     `and it names the topic it would start ("${theirTopic}")`);
   check(await page.locator('.endbar [data-topic]').count() === 1,
     'and carries the criteria, so the build screen opens scoped to it');
+
+  /* WHO MADE IT, on the page a row opens and on a list's own page
+     (2026-12-02). A person's Top 10 is headed with their name, so it carries
+     no second line about them at all; a ranking's says which rule and that
+     Top Ten signed it. Every source's page is visited, not just the first. */
+  const ownPages = await page.evaluate(() => window.SOURCES.map(p => {
+    S.other = p.id; S.scene = 'other'; render();
+    return { kind: p.kind, label: p.label, head: document.querySelector('h1').textContent.trim(),
+      prompts: [...document.querySelectorAll('#app .prompt')].map(e => e.textContent.trim()) };
+  }));
+  check(ownPages.filter(o => o.kind === 'person')
+          .every(o => o.head.startsWith(`${o.label}’s Top 10 `) && o.prompts.length === 0)
+        && ownPages.filter(o => o.kind !== 'person')
+          .every(o => o.head.startsWith('Top 10 ') && o.prompts[0] === `${o.label} · by Top Ten`),
+    `each Top 10's own page says who made it the same way (${[...new Set(ownPages.map(o =>
+      o.kind === 'person' ? `"${o.head.split(' Top 10')[0]}"` : `"${o.prompts[0]}"`))].join(', ')})`);
+  await noJargon('a ranking’s own page');
+  const onListPage = await page.evaluate(() => {
+    S.topicPage = { genre: 'Crime', decade: 1990 }; S.topicBack = 'discover'; S.scene = 'topic'; render();
+    return [...document.querySelectorAll('.sug-topic[data-other]')].map(b => ({
+      t: b.querySelector('.t').textContent.trim(), by: ((b.querySelector('.by') || {}).textContent || '').trim(),
+      lines: b.children.length, kind: window.SOURCES.find(s => s.id === b.dataset.other).kind }));
+  });
+  check(onListPage.length === 2
+        && onListPage.every(o => o.kind === 'person' ? (o.t === 'Mischa’s Top 10' && o.lines === 1)
+                                                     : (o.t === 'Most popular' && o.by === 'by Top Ten' && o.lines === 2)),
+    `and a list's page names them the same way (${onListPage.map(o => `"${o.t}${o.by ? ' ' + o.by : ''}"`).join(', ')})`);
+  await noJargon('a list’s page, with other people’s Top 10s on it');
+  await page.evaluate(() => { S.scene = 'discover'; save(); render(); });
+  await page.waitForTimeout(200);
 
   // ── A draft saved by an earlier build must survive a rebuilt shelf ──────
   // The catalog is regenerated from TMDB, so ids can vanish between builds.
@@ -3007,6 +3119,7 @@ const DOMAIN_SPEECH = `(() => {
       S.topicPage = { genre: 'Crime', decade: 1990 }; S.topicBack = 'discover';
       S.scene = 'topic'; save(); render();
     }],
+    ['Browse, your Top 10s compared', BROWSE_COMPARED],
   ];
   for (const [where, fn] of TAP_SCREENS) {
     await page.evaluate(fn);
@@ -3073,6 +3186,11 @@ const DOMAIN_SPEECH = `(() => {
       S.topicPage = { genre: 'Crime', decade: 1990 }; S.topicBack = 'discover';
       S.scene = 'topic'; save(); render();
     }],
+    /* Browse in the state Mischa reviews it in, with comparisons on screen.
+       "discovery" above has no finished lists, so until 2026-12-02 the
+       comparison rows - their one line, their ten, the key - had never been
+       through the Dynamic Type, contrast or VoiceOver sweeps at all. */
+    ['Browse, your Top 10s compared', BROWSE_COMPARED],
   ];
   /* In more than one font.
 
@@ -3281,11 +3399,15 @@ const DOMAIN_SPEECH = `(() => {
     S.seen = true; S.tipDone = true; S.done = []; S.scene = 'discover'; save(); render();
   });
   await page.waitForTimeout(300);
-  /* Entered through the directory since 2026-11-20 — the "rising" chip row
-     it used to be entered through is retired with the Browse rework. The
-     topic page itself, and everything asserted about it here, is unchanged. */
-  const chipName = (await page.locator('.ttile .tname').first().innerText()).trim();
-  await page.locator('.ttile').first().click();
+  /* Entered through the directory from 2026-11-20 — the "rising" chip row
+     it used to be entered through is retired with the Browse rework — and
+     through a topic row since 2026-12-02, when the directory came off Browse
+     (Mischa: "Take it off Browse for now"). Today is the first one on the
+     page. The topic page itself, and everything asserted about it here, is
+     unchanged. */
+  check(await page.locator('.trow').count() > 0, 'Browse still has a list to open');
+  const chipName = (await page.locator('.trow .tname').first().innerText()).trim();
+  await page.locator('.trow').first().click();
   await page.waitForTimeout(300);
   const tp = await page.evaluate(() => ({
     scene: window.S.scene,
@@ -3314,7 +3436,7 @@ const DOMAIN_SPEECH = `(() => {
   await page.locator('[data-act="topicback"]').click();
   await page.waitForTimeout(250);
   check(await page.locator('.lrow').count() > 0, 'Back returns to where the topic was opened from');
-  await page.locator('.ttile').first().click();
+  await page.locator('.trow').first().click();
   await page.waitForTimeout(250);
   await page.locator('.endbar .btn').click();
   await page.waitForTimeout(350);
@@ -4347,16 +4469,20 @@ const DOMAIN_SPEECH = `(() => {
      a green suite behind it. Here you have made Crime of the 90s, two lists
      on it are on screen, and both relation sentences are live. */
   await noJargon('Browse, with a list of your own');
+  /* Since 2026-12-02 neither kind carries a sentence: a comparison row is one
+     line, and its meta is one phrase for a person and a ranking alike, so a
+     rule is still never given a mind ("You and the crowd agree"). */
   const onMine = await page.evaluate(() =>
     [...document.querySelectorAll('[aria-labelledby="b-yours"] .lrow')].map(r => ({
-      src: r.dataset.src, line: r.querySelector('.lline').textContent.trim() })));
+      src: r.dataset.src, line: (r.querySelector('.lline') || {}).textContent || '',
+      count: (r.querySelector('.lcount') || {}).textContent || '', text: r.innerText })));
   const ruleLines = onMine.filter(l => l.src === 'rule'), personLines = onMine.filter(l => l.src === 'person');
   check(ruleLines.length >= 1 && personLines.length >= 1,
     `your own topic carries both a person and a ranking to compare against (${personLines.length} + ${ruleLines.length})`);
-  check(ruleLines.every(l => /^(None of your 10 are|All 10 of yours are|1 of your 10 is|\d of your 10 are) in it\.$/.test(l.line)),
-    `a ranking reports the overlap with yours ("${ruleLines[0] && ruleLines[0].line}")`);
-  check(personLines.every(l => /^You and (?!the )\S+ agree on (\d+ of 10|nothing at all)\.$/.test(l.line)),
-    `and a person agrees with you ("${personLines[0] && personLines[0].line}")`);
+  check(onMine.every(l => /^(\d|10) of 10 in common$/.test(l.count.trim()) && l.line === ''
+                          && !/agree|in it\./i.test(l.text)),
+    `a person and a ranking say how much they share in one phrase, and no sentence `
+    + `("${personLines[0] && personLines[0].count}" / "${ruleLines[0] && ruleLines[0].count}")`);
   const firstList = order.ids.findIndex(i => i === 'b-yours' || i === 'b-more');
   check(firstList === 0 && order.ids.indexOf('b-next') > firstList,
     `the page opens on lists, and what to make comes after them (${order.ids.join(' \u2192 ')})`);
@@ -4455,40 +4581,83 @@ const DOMAIN_SPEECH = `(() => {
       first: document.querySelector('.bsec').getAttribute('aria-labelledby'),
       heading: sec && sec.querySelector('.section-h').textContent.trim(),
       blocks: sec ? [...sec.querySelectorAll('.cmp')].map(c => {
-        const y = c.querySelector('.yours');
+        const y = c.querySelector('.yours'), kids = [...c.children];
+        const keys = [...c.querySelectorAll('.dimkey')];
+        const firstRow = c.querySelector('.lrow.vs');
         return {
           mine: y.dataset.mine, name: y.querySelector('.lname').textContent.trim(),
           said: y.querySelector('.lwho b').textContent.trim(),
           filled: getComputedStyle(y.querySelector('.src-mark.you')).backgroundColor,
           alone: (c.querySelector('.alone') || {}).textContent || '',
-          rows: [...c.querySelectorAll('.lrow.vs')].map(r => ({
-            id: r.dataset.other,
-            ranks: [...r.querySelectorAll('.diff .mini b')].map(b => Number(b.textContent)),
-            plus: Number(((r.querySelector('.plus') || {}).textContent || '+0').slice(1)),
-            same: !!r.querySelector('.same'),
-            split: (r.querySelector('.stext') || {}).textContent || '' })),
+          keys: keys.map(k => k.textContent.trim()),
+          keyPlace: keys.length === 1 && kids.indexOf(keys[0]) === kids.indexOf(y) + 1
+            && !!firstRow && kids.indexOf(keys[0]) === kids.indexOf(firstRow) - 1,
+          rows: [...c.querySelectorAll('.lrow.vs')].map(r => {
+            const head = r.querySelector('.lhead'), who = r.querySelector('.lwho b');
+            const count = r.querySelector('.lcount');
+            const px = el => parseFloat(getComputedStyle(el).fontSize);
+            return {
+              id: r.dataset.other, label: r.getAttribute('aria-label') || '', text: r.innerText,
+              firstIsWho: r.firstElementChild === head && head.querySelector('.lwho') !== null,
+              names: r.querySelectorAll('.lname').length,
+              whoPx: px(who), countPx: px(count), count: count.textContent.trim(),
+              oneLine: count.getBoundingClientRect().left >= who.getBoundingClientRect().right
+                && count.getBoundingClientRect().top < who.getBoundingClientRect().bottom,
+              films: [...r.querySelectorAll('.tengrid .mini')].map(m => ({
+                id: Number(m.dataset.film), shared: m.classList.contains('shared'),
+                dim: parseFloat(getComputedStyle(m.querySelector('img')).opacity),
+                plate: parseFloat(getComputedStyle(m).opacity),
+                rank: parseFloat(getComputedStyle(m.querySelector('b')).opacity),
+                check: !!m.querySelector('.also') })),
+            };
+          }),
         };
       }) : [],
       everyList: [...document.querySelectorAll('.lrow')].map(r => r.dataset.other),
+      keysOnPage: document.querySelectorAll('.dimkey').length,
+      keysInRows: document.querySelectorAll('.lrow .dimkey, .yours .dimkey').length,
+      retired: document.querySelectorAll('#app .diff, #app .split, #app .plus, #app .lrole').length,
+      text: document.body.innerText,
     };
   });
-  /* Every thumbnail on Browse is a thumbnail. The anchor's strip once drew
-     each poster at its natural 370px, stacked down the screen, and nothing
-     in this suite noticed: no element spilled sideways, so the layout sweeps
-     were content. Found by a screenshot, asserted here so it stays found. */
-  /* Measured as the RULE, not the rendered box. This suite runs without
-     artwork — CI's world — and a broken image has no natural size, so the
-     unsized thumbnail collapsed to nothing instead of ballooning to 370px:
-     the first version of this check measured boxes and PASSED with the bug
-     in. A computed width of "auto" is the bug whether or not art loads. */
-  const thumbs = await page.evaluate(() => [...document.querySelectorAll('#app .mini')].map(m => {
-    const cs = getComputedStyle(m);
-    return { w: cs.width, h: cs.height, where: m.closest('.yours') ? 'yours' : 'list' };
+  /* TEN POSTERS, FIVE AND FIVE (2026-12-02, Mischa: "Why are we listing 7 on
+     the first line and 3 on the next, it looks uneven. Why not 5 and 5 and
+     make the posters bigger to be able to see them?").
+
+     Measured as LAYOUT, not as a class. Every ten on Browse - yours, theirs
+     and in More Top 10s - is ten posters in exactly two rows of five, every
+     poster the same width, the five filling the row edge to edge, at 2:3.
+     Without artwork (CI's world) a broken image has no natural size, so a
+     poster sized by its image collapses rather than balloons; sizing comes
+     from the grid and aspect-ratio, and that is what is checked. The
+     2026-11-20 fault - a strip whose posters drew at their natural 370px
+     because the rule was scoped to one container - fails "two rows of five"
+     as surely as 7 + 3 does. Measured at a 393pt phone: 40px before. */
+  const tens = await page.evaluate(() => [...document.querySelectorAll('#app .tengrid')].map(g => {
+    const kids = [...g.children], gb = g.getBoundingClientRect();
+    const box = g.parentElement, bs = getComputedStyle(box), bb = box.getBoundingClientRect();
+    const inner = { left: bb.left + parseFloat(bs.paddingLeft) + parseFloat(bs.borderLeftWidth),
+                    right: bb.right - parseFloat(bs.paddingRight) - parseFloat(bs.borderRightWidth) };
+    const rects = kids.map(k => k.getBoundingClientRect());
+    const rows = [...new Set(rects.map(r => Math.round(r.top)))];
+    return { n: kids.length, minis: g.querySelectorAll(':scope > .mini').length,
+      perRow: rows.map(t => rects.filter(r => Math.round(r.top) === t).length),
+      widths: rects.map(r => r.width), ratio: rects.map(r => r.height / r.width),
+      fills: Math.abs(rects[0].left - inner.left) <= 1 && Math.abs(rects[4].right - inner.right) <= 1
+        && Math.abs(gb.width - (inner.right - inner.left)) <= 1,
+      where: g.closest('.yours') ? 'yours' : g.closest('.lrow.vs') ? 'theirs' : 'more' };
   }));
-  const offSize = thumbs.filter(t => t.w !== '40px' || t.h !== '60px');
-  check(thumbs.length > 20 && offSize.length === 0,
-    `every poster on Browse is sized as a thumbnail by rule, your own list's included `
-    + `(${thumbs.length}` + (offSize.length ? ` — ${offSize.length} are not, e.g. ${offSize[0].where}: ${offSize[0].w}` : '') + ')');
+  const allW = tens.flatMap(t => t.widths);
+  const tenBad = tens.filter(t => t.n !== 10 || t.minis !== 10 || t.perRow.join('+') !== '5+5' || !t.fills
+    || Math.max(...t.widths) - Math.min(...t.widths) > 0.5 || t.ratio.some(r => Math.abs(r - 1.5) > 0.03));
+  check(tens.length >= 6 && ['yours', 'theirs', 'more'].every(w => tens.some(t => t.where === w))
+        && tenBad.length === 0 && Math.min(...allW) >= 52,
+    `every ten on Browse is five and five, filling the column — yours, theirs and in More Top 10s `
+    + `(${tens.length} tens, posters ${Math.min(...allW).toFixed(1)}px wide at a ${await page.evaluate(() => innerWidth)}pt phone, from 40)`
+    + (tenBad.length ? ` — ${tenBad.length} are not, e.g. ${tenBad[0].where}: ${tenBad[0].perRow.join('+')}` : ''));
+  const strayMinis = await page.evaluate(() =>
+    [...document.querySelectorAll('#app .mini')].filter(m => !m.closest('.tengrid')).length);
+  check(strayMinis === 0, `and no poster on Browse sits outside a ten (${strayMinis} do)`);
   check(ylc.first === 'b-yours' && ylc.heading === 'Your Top 10s, compared',
     `the page opens on your lists, said plainly ("${ylc.heading}")`);
   check(ylc.blocks.length === 3 && ylc.blocks.every(b => b.said === 'Your Top 10'),
@@ -4501,45 +4670,102 @@ const DOMAIN_SPEECH = `(() => {
   check(/^Nobody else has made a Top 10 for this list yet\.$/.test(ylc.blocks[2].alone.trim()),
     `and says so rather than showing an empty box ("${ylc.blocks[2].alone.trim()}")`);
 
-  /* THE ARGUMENT, CHECKED AGAINST THE DATA. "Not in yours" must be exactly
-     their picks that are absent from your list, in their order, with their
-     ranks; the biggest split must be a film you both picked, at its real two
-     ranks, the furthest apart of any — and absent when none is three apart. */
+  /* THE TITLE OF A ROW IS WHATEVER TELLS THE ROWS APART (2026-12-02). Under
+     one of your Top 10s every row is for the same list, so the list's name is
+     said ONCE, as the group's heading, and each row leads with who made it:
+     the who line is the row's first thing, nothing in the row repeats the
+     list's name, and who is set larger than the meta beside it. */
+  const ylRows = ylc.blocks.flatMap(b => b.rows.map(r => ({ ...r, list: b.name })));
+  check(ylRows.length >= 3 && ylRows.every(r => r.firstIsWho && r.names === 0 && !r.text.includes(r.list)
+                                           && r.whoPx >= r.countPx * 1.15),
+    `under your Top 10 the list's name is the group's heading, said once, and each row leads with who `
+    + `(${ylRows.length} rows; who ${ylRows[0] && ylRows[0].whoPx}px over a ${ylRows[0] && ylRows[0].countPx}px meta)`);
+  check(ylRows.every(r => r.oneLine),
+    'and who and "N of 10 in common" share one line');
+
+  /* THE ARGUMENT, CHECKED AGAINST THE DATA. Every row shows their whole ten
+     in their order; the posters dimmed are exactly the ones also in your Top
+     10, no more and no fewer; the count beside who is that number; and
+     VoiceOver hears the same fact the dimming shows, poster by poster. */
   const ylTruth = await page.evaluate(blocks => blocks.map(b => {
-    const d = S.done.find(x => x.topicId === b.mine);
-    const yRank = new Map(d.ranked.map((id, i) => [id, i + 1]));
+    const d = S.done.find(x => x.topicId === b.mine), mine = new Set(d.ranked);
     return b.rows.map(r => {
       const src = SOURCES.find(x => x.id === r.id), t = theirTen(src);
-      const missing = t.ranked.map((f, i) => [f, i + 1]).filter(([f]) => !yRank.has(f.id)).map(([, k]) => k);
-      let best = null;
-      t.ranked.forEach((f, i) => { const y = yRank.get(f.id);
-        if (y && Math.abs(y - (i + 1)) >= 3 && (!best || Math.abs(y - (i + 1)) > best.gap))
-          best = { t: f.t, you: y, them: i + 1, gap: Math.abs(y - (i + 1)), who: src.label }; });
-      return { onTopic: src.topic.id === d.topicId, missing, best, r };
+      return { onTopic: src.topic.id === d.topicId, ids: t.ranked.map(f => f.id),
+        shared: t.ranked.filter(f => mine.has(f.id)).map(f => f.id),
+        spoken: t.ranked.map((f, i) => `${i + 1}, ${f.t}${mine.has(f.id) ? ', also in yours' : ''}`).join('. ') + '.',
+        r };
     });
   }), ylc.blocks);
   const ylAll = ylTruth.flat();
   check(ylAll.length >= 3 && ylAll.every(x => x.onTopic),
-    `every list under one of yours is on that same topic (${ylAll.length} compared)`);
-  check(ylAll.every(x => JSON.stringify(x.r.ranks) === JSON.stringify(x.missing.slice(0, 5))
-                     && x.r.plus === Math.max(0, x.missing.length - 5)),
-    `"Not in yours" is exactly their picks you left out, in their order, at their ranks `
-    + `(${ylAll.map(x => x.missing.length).join(', ')} missing)`);
-  /* A list with nothing you left out shows no strip and no second sentence:
-     its line already says ten of ten. (It said "The same ten as yours." as
-     well until the first screenshot showed two lines saying one thing.) */
-  check(ylAll.filter(x => x.missing.length === 0).length >= 1
-        && ylAll.every(x => x.r.same === false && (x.missing.length === 0) === (x.r.ranks.length === 0)),
-    'and a list with nothing you left out shows no empty strip and no sentence repeating its line');
-  check(ylAll.every(x => x.best
-      ? x.r.split.includes(`you #${x.best.you}`) && x.r.split.includes(`${x.best.who} #${x.best.them}`)
-        && x.r.split.startsWith(x.best.t.split(/[:—–]/)[0].trim())
-      : x.r.split === ''),
-    `the biggest split is the furthest-apart film you share, at its real ranks `
-    + `("${(ylAll.find(x => x.best) || { r: { split: 'none' } }).r.split}")`);
-  check(ylAll.some(x => x.missing.length > 0) && ylAll.some(x => x.best),
-    'and the seed puts both on screen, so neither check above is passing on an empty set');
+    `every Top 10 under one of yours is for that same list (${ylAll.length} compared)`);
+  check(ylAll.every(x => JSON.stringify(x.r.films.map(f => f.id)) === JSON.stringify(x.ids)),
+    'each shows their whole ten, in their order');
+  check(ylAll.every(x => JSON.stringify(x.r.films.filter(f => f.shared).map(f => f.id)) === JSON.stringify(x.shared)),
+    `the dimmed posters are exactly the ones also in your Top 10 (${ylAll.map(x => x.shared.length).join(', ')} shared)`);
+  check(ylAll.every(x => x.r.count === `${x.shared.length} of 10 in common`),
+    `and the count beside who is that number ("${ylAll.map(x => x.r.count).join('", "')}")`);
+  check(ylAll.every(x => x.r.films.every(f => f.shared
+      ? (f.dim <= 0.5 && f.check && f.rank === 1 && f.plate === 1)
+      : (f.dim === 1 && !f.check))),
+    `a shared poster is dimmed (${(ylAll.flatMap(x => x.r.films).find(f => f.shared) || {}).dim}) and checked, `
+    + 'its rank still at full strength; the rest are untouched');
+  check(ylAll.every(x => x.r.label.endsWith(' ' + x.spoken)),
+    `VoiceOver names every poster in order, and each dimmed one as also in yours `
+    + `("…${(ylAll.find(x => x.shared.length) || ylAll[0]).r.label.split('. ').slice(2, 4).join('. ')}…")`);
+  check(ylAll.some(x => x.shared.length > 0 && x.shared.length < 10) && ylAll.some(x => x.shared.length === 10),
+    'and the seed puts a partial overlap and a full one on screen, so none of this passes on an empty set');
 
+  /* THE KEY, ONCE PER GROUP, IN MISCHA'S WORDS ("'dimmed: also in yours' is
+     confusing wording, why not ... 'Dimmed posters are in your Top 10 too'").
+     Between your Top 10 and its first comparison; never inside a row, never
+     repeated on every row, and absent where there is nothing dimmed. */
+  const withRows = ylc.blocks.filter(b => b.rows.length);
+  check(withRows.length >= 2 && withRows.every(b => b.keys.length === 1
+          && b.keys[0] === 'Dimmed posters are in your Top 10 too.' && b.keyPlace)
+        && ylc.blocks.filter(b => !b.rows.length).every(b => b.keys.length === 0)
+        && ylc.keysOnPage === withRows.length && ylc.keysInRows === 0,
+    `the key is said once per group, above its first comparison ("${withRows[0] && withRows[0].keys[0]}", `
+    + `${ylc.keysOnPage} on the page for ${withRows.length} groups)`);
+
+  /* What the row used to carry, gone with it: the sentence, the "Not in
+     yours" strip and the "Biggest split" line. */
+  check(ylc.retired === 0 && !/Not in yours|Biggest split|agree on|also in yours/i.test(ylc.text),
+    'and the sentence, "Not in yours" and "Biggest split" are gone from Browse');
+
+  /* THE COUNT NEVER MOVES (2026-11-21, held for the new row). Every row puts
+     "N of 10 in common" in the same place - at the right edge of the who
+     line, centred on it - whether who is "Mischa" or "Most popular by Top
+     Ten". When the text is too large for one line, every row's count moves
+     under its name together, and is then flush with the name. Measured at
+     the default size and at two accessibility sizes. */
+  for (const root of [0, 24, 32]) {
+    const pos = await page.evaluate(px => {
+      if (px) document.documentElement.style.fontSize = px + 'px';
+      const out = [...document.querySelectorAll('.lrow.vs')].map(r => {
+        const c = r.querySelector('.lcount').getBoundingClientRect(), h = r.querySelector('.lhead').getBoundingClientRect();
+        const w = r.querySelector('.lwho b').getBoundingClientRect(), rb = r.getBoundingClientRect();
+        const pr = parseFloat(getComputedStyle(r).paddingRight);
+        return { below: c.top >= w.bottom - 1, right: Math.round(rb.right - pr - c.right),
+          mid: Math.round((c.top + c.bottom) / 2 - (h.top + h.bottom) / 2), dx: Math.round(c.left - w.left),
+          who: r.querySelector('.lwho b').textContent.trim() };
+      });
+      document.documentElement.style.fontSize = '';
+      return out;
+    }, root);
+    const mode = new Set(pos.map(p => p.below));
+    const still = mode.size === 1 && (pos[0].below
+      ? pos.every(p => p.dx === 0)
+      : pos.every(p => p.right === 0 && Math.abs(p.mid) <= 1));
+    check(pos.length >= 3 && still && (root === 0 ? !pos[0].below : pos[0].below),
+      `the count sits in the same place on all ${pos.length} comparison rows at `
+      + `${root ? root + 'px' : 'the default'} root text — ${pos[0].below ? 'under the name, flush with it' : 'at the right edge of the who line'}`
+      + (still ? '' : ` — not: ${JSON.stringify(pos.map(p => [p.who, p.below, p.right, p.mid, p.dx]))}`));
+  }
+
+  await noGenreDirectory('Browse, with three Top 10s of your own');
+  await noJargon('Browse, with your Top 10s compared');
   const ylSources = await page.evaluate(() => SOURCES.map(s => s.id));
   check(ylSources.every(id => ylc.everyList.filter(x => x === id).length === 1)
         && ylc.everyList.length === ylSources.length,
@@ -4553,11 +4779,16 @@ const DOMAIN_SPEECH = `(() => {
     scene: S.scene, mine: S.mine,
     heads: [...document.querySelectorAll('.section-h')].map(h => h.textContent.trim()),
     vs: document.querySelectorAll('.lrow.vs').length,
+    keys: [...document.querySelectorAll('.dimkey')].map(k => k.textContent.trim()),
+    keyFirst: (() => { const k = document.querySelector('.dimkey'), r = document.querySelector('.lrow.vs');
+      return !!k && !!r && !!(k.compareDocumentPosition(r) & Node.DOCUMENT_POSITION_FOLLOWING); })(),
     text: document.body.innerText }));
   check(ylMine.scene === 'mine' && ylMine.mine === ylc.blocks[0].mine,
     'tapping your list opens your list');
   check(ylMine.heads.includes('Where others disagree') && ylMine.vs === ylc.blocks[0].rows.length,
     `and it shows the same comparison rows (${ylMine.vs})`);
+  check(ylMine.keys.length === 1 && ylMine.keys[0] === 'Dimmed posters are in your Top 10 too.' && ylMine.keyFirst,
+    `with the same key, once, above them (${ylMine.keys.length})`);
   check(!/on this topic on this|badges? opened/i.test(ylMine.text),
     'without the garbled heading or the retired gate’s "your badge opened" that the old block carried');
   await noJargon('one of your own, with lists to compare');

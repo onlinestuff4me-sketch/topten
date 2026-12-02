@@ -119,7 +119,7 @@ const SCREENS = {
     seed: (h) => {
       eval(h.prep);
       /* A believable personal list, not the ten most-rated: MAKE_DONE ranks
-         by vote count, which IS the "Best known" ranking, so every review
+         by vote count, which IS the "Most popular" ranking, so every review
          image read "All 10 of yours are in it" — a mirror, not a comparison.
          A person's list shares some of the obvious picks and departs from the
          rest; this takes a fixed spread of the top 24 to look like one. */
@@ -142,7 +142,7 @@ const SCREENS = {
     seed: (h) => {
       eval(h.prep);
       /* A believable personal list, not the ten most-rated: MAKE_DONE ranks
-         by vote count, which IS the "Best known" ranking, so every review
+         by vote count, which IS the "Most popular" ranking, so every review
          image read "All 10 of yours are in it" — a mirror, not a comparison.
          A person's list shares some of the obvious picks and departs from the
          rest; this takes a fixed spread of the top 24 to look like one. */
