@@ -63,6 +63,13 @@ section { margin-top: var(--s8); }
    ("Top 10 Animated Movies of the 2000s") and wraps to two lines — which was
    folding "Start over" into "Start / over" beside it. */
 .topbar .link { color: var(--accent); font-size: 0.8125rem; font-weight: 600; min-height: 44px; min-width: 44px; justify-content: flex-end; display: inline-flex; align-items: center; padding-left: var(--s3); white-space: nowrap; flex: 0 0 auto; }
+/* Browse's title is one short word, so its action may drop to the next line
+   when the two cannot share one. At 32px root text "Browse" and "Make a Top
+   10" needed 406px of a 393px phone and pushed the page 13px sideways - never
+   seen until 2026-12-02, because the sweeps only ever looked at Browse with
+   no Top 10s of your own, where the action reads "Done". Only here: on a
+   screen with a long title, wrapping would put every Back link under it. */
+.topbar.wraps { flex-wrap: wrap; }
 
 /* ── Search ─────────────────────────────────────────────────────────────── */
 .search { display: flex; align-items: center; gap: var(--s2); background: var(--bg-recessed); border: 1px solid var(--border-subtle); border-radius: var(--r-card); padding: 0 var(--s3); margin-top: var(--s6); }
@@ -506,10 +513,12 @@ section { margin-top: var(--s8); }
 .bsec { margin: 0 0 var(--s8); }
 .bsec > .section-h { margin: 0 0 var(--s3); }
 
-/* Your list and the others on it, as one object: the anchor on top, then one
-   row per other list showing where it parts from yours. */
+/* Your Top 10 and the others for the same list, as one object: yours as the
+   group's heading, the key once, then one row per other Top 10. The group is
+   the container its rows query, so they all change layout together. */
 .cmp { background: var(--bg-surface); border: 1px solid var(--border-subtle);
-  border-radius: var(--r-card); margin: 0 0 var(--s4); overflow: hidden; }
+  border-radius: var(--r-card); margin: 0 0 var(--s4); overflow: hidden;
+  container: cmp / inline-size; }
 .yours { display: grid; gap: var(--s2); width: 100%; padding: var(--s4); background: none;
   border: 0; text-align: left; cursor: pointer; color: inherit;
   background: color-mix(in srgb, var(--accent) 6%, var(--bg-surface)); }
@@ -524,6 +533,14 @@ section { margin-top: var(--s8); }
   background: none; border: 0; text-align: left; cursor: pointer; color: inherit;
   transition: background-color var(--m-press) var(--ease-out); }
 .lrow.vs { border-top: 1px solid var(--border-subtle); }
+/* The key: once per group, between your Top 10 and its first comparison, in
+   the words Mischa asked for (2026-12-02) - it replaced "dimmed: also in
+   yours", which he found confusing. The first row under it needs no rule of
+   its own. */
+.dimkey { margin: 0; padding: var(--s3) var(--s4) 0; font-size: 0.8125rem; line-height: 1.35;
+  color: var(--text-secondary); }
+.yours + .dimkey { border-top: 1px solid var(--border-subtle); }
+.dimkey + .lrow.vs { border-top: 0; }
 /* Somebody else's list on its own, in More lists. */
 .lrow.card { background: var(--bg-surface); border: 1px solid var(--border-subtle);
   border-radius: var(--r-card); margin: 0 0 var(--s3); padding: var(--s4); }
@@ -543,28 +560,61 @@ section { margin-top: var(--s8); }
 /* Yours: filled, not tinted. A third shape for the third kind of author, so
    your list cannot be read as one more list in the feed. */
 .src-mark.you { border-radius: 50%; background: var(--accent); }
-/* Where another list parts from yours. */
-.diff, .split { display: grid; gap: 4px; }
-.dlabel { font: 700 0.6875rem/1.2 var(--sans); letter-spacing: .1em; text-transform: uppercase;
-  color: var(--text-secondary); }
-.stext { font-size: 0.9375rem; line-height: 1.35; color: var(--text-primary); }
-.plus { width: 40px; height: 60px; flex: 0 0 40px; border-radius: 4px; display: grid; place-items: center;
-  background: var(--bg-recessed); color: var(--text-secondary); font-size: 0.8125rem; font-weight: 700; }
+/* Who made it. A person is a name alone; a ranking is its rule's plain name
+   with "by Top Ten" after it (2026-12-02, Mischa). */
 .lwho { display: flex; flex-wrap: wrap; column-gap: var(--s2); align-items: baseline;
   min-width: 0; font-size: 0.875rem; line-height: 1.3; }
 .lwho b { font-weight: 700; color: var(--text-primary); }
-.lrole { color: var(--text-secondary); font-size: 0.8125rem; }
+.lby { color: var(--text-secondary); font-size: 0.8125rem; }
 .lline { font-size: 0.9375rem; line-height: 1.35; color: var(--text-primary); }
-/* Scoped to BOTH places a strip of picks appears. Scoped to `.lrow` alone, the
-   anchor for your own list (`.yours`) got no thumbnail size at all and drew
-   every poster at its natural 370px, stacked down the screen — with 598
-   checks green, because nothing spilled sideways. Found by the screenshot. */
-.lrow .strip, .yours .strip { display: flex; gap: 4px; }
-.lrow .mini, .yours .mini { position: relative; width: 40px; height: 60px; border-radius: 4px; overflow: hidden;
-  flex: 0 0 40px; background: var(--bg-recessed); }
-.lrow .mini img, .yours .mini img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.lrow .mini b, .yours .mini b { position: absolute; left: 0; bottom: 0; font-family: var(--serif); font-size: 0.625rem;
-  background: rgba(18,17,16,.72); color: #F4F1EA; padding: 0 4px; border-radius: 0 4px 0 4px; }
+
+/* A COMPARISON ROW IS ONE LINE (2026-12-02): who is the row's title, because
+   under one of your Top 10s that is what tells the rows apart, and "5 of 10
+   in common" is its meta. The count has a grid column of its own at the right
+   edge, so a long name wraps inside its own column instead of pushing the
+   count under it - the "Be the first jumps around" fault (2026-11-21). When
+   the text is too large for one line, every row's count moves under its name
+   at once: the switch is a container query on the group the rows share, in
+   rem, so it follows Dynamic Type and never splits a group two ways. */
+.vshead { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; column-gap: var(--s2);
+  align-items: center; }
+.vshead .lwho { display: grid; }
+.vshead .lwho b { font-size: 1.0625rem; font-weight: 600; line-height: 1.25; overflow-wrap: break-word; }
+.lcount { font-size: 0.875rem; line-height: 1.3; color: var(--text-secondary); white-space: nowrap;
+  text-align: right; font-variant-numeric: tabular-nums; }
+@container cmp (max-width: 20.25rem) {
+  .vshead { grid-template-columns: 28px minmax(0, 1fr); }
+  .vshead .lcount { grid-column: 2; text-align: left; white-space: normal; }
+}
+
+/* TEN POSTERS, FIVE AND FIVE (2026-12-02, Mischa: "Why are we listing 7 on
+   the first line and 3 on the next, it looks uneven. Why not 5 and 5 and make
+   the posters bigger to be able to see them?"). Five equal columns filling
+   the column, so every poster is as wide as the phone allows - 57px at a
+   393pt phone, from a fixed 40px - and a ten can never break 7 + 3 or 6 + 4.
+   One component wherever a ten appears on Browse: yours, theirs, and in More
+   Top 10s, so they read against each other at one size.
+
+   Sized by the grid and `aspect-ratio`, never by the image. The 2026-11-20
+   thumbnail fault - posters drawn at their natural 370px because a rule was
+   scoped to one container - cannot recur: the size comes from `.tengrid`,
+   which every container uses, and a poster that did not load keeps its box. */
+.tengrid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--s2); }
+.tengrid .mini { position: relative; aspect-ratio: 2 / 3; min-width: 0; border-radius: var(--r-art);
+  overflow: hidden; background: var(--bg-recessed); }
+.tengrid .mini img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.tengrid .mini b { position: absolute; left: 0; bottom: 0; font-family: var(--serif); font-size: 0.6875rem;
+  line-height: 1.35; background: var(--vault-plate); color: var(--vault-text); padding: 0 var(--s1);
+  border-radius: 0 var(--r-art) 0 0; }
+/* Also in your Top 10: set back, and checked. Only the picture is dimmed -
+   its rank stays at full strength, because a number is text and is held to
+   AA like any other. The check is the cue that survives what dimming does
+   not: a dark poster on the Vault's dark surface, and a poster that did not
+   load. */
+.tengrid .mini.shared img { opacity: var(--dim-shared); }
+.tengrid .mini .also { position: absolute; top: var(--s1); right: var(--s1); width: 16px; height: 16px; }
+.also circle { fill: var(--vault-plate); }
+.also path { fill: none; stroke: var(--vault-text); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 @media (prefers-reduced-motion: reduce) { .lrow { transition: none; } }
 
 /* A topic you might make. One reason above, one number beside the name. */
@@ -593,27 +643,12 @@ section { margin-top: var(--s8); }
 .because { font-size: 0.875rem; line-height: 1.35; color: var(--text-secondary); margin: var(--s4) 0 var(--s2); }
 .because b { color: var(--text-primary); font-weight: 600; }
 
-/* The directory. */
-.cat { font-size: 0.9375rem; font-weight: 700; margin: var(--s4) 0 var(--s2); }
-.bsec > .cat:first-of-type { margin-top: 0; }
-/* The column floor is in REM, not px, so the grid drops to one column as text
-   grows. A px floor held two columns at 32px root text and "Documentaries" —
-   one word that cannot break — pushed the page 42px off the side of the
-   phone. More text should mean fewer columns, which is what Dynamic Type
-   asks of every grid. */
-.tgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr));
-  gap: var(--s2); }
-.ttile { display: grid; gap: 2px; align-content: start; min-height: 64px; min-width: 0; padding: var(--s3);
-  background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--r-card);
-  text-align: left; cursor: pointer; color: inherit; }
-.ttile:active { border-color: var(--accent); }
-.ttile .tname { font-weight: 600; font-size: 0.9375rem; line-height: 1.2; overflow-wrap: break-word; }
-/* Quiet in the directory. "Be the first" in the accent is an invitation in
-   What to make next; on 47 directory tiles at once it was wallpaper, and a
-   phrase repeated that often stops being read. Same words, no emphasis. */
-.ttile .tcount, .ttile .tcount.first { color: var(--text-secondary); font-weight: 400; }
+/* The genre directory's styles (.cat, .tgrid, .ttile) went with it on
+   2026-12-02; see the note above renderDiscover's helpers. */
 .tenrow.shared { box-shadow: inset 0 0 0 1px var(--accent-muted); border-radius: var(--r-card); }
 .sug-topic .why { font-style: italic; font-size: 0.875rem; color: var(--text-secondary); margin-top: 2px; }
+/* A ranking's signature under its name on a list's page (2026-12-02). */
+.sug-topic .by { font-size: 0.8125rem; color: var(--text-secondary); }
 
 /* ── Duel (optional ranking help) ───────────────────────────────────────── */
 .duel { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s3); margin-top: var(--s6); }
@@ -2956,7 +2991,9 @@ function renderIntro() {
 
      - A REAL PERSON works, and is the only option that keeps a human in a
        product whose whole thesis is being seen. It fails only on "who?", and
-       that is fixed by a role line rather than a bare name.
+       that is fixed by a role line rather than a bare name. (Superseded
+       2026-12-02: a person is shown by name alone - see "How a Top 10 says
+       who made it" below.)
      - AN AUTHORITY is the most arguable kind of list there is - people love
        disagreeing with critics - but a named third-party brand is a licensing
        and partnership decision, not a design one, and it tilts the frame from
@@ -2978,37 +3015,51 @@ function renderIntro() {
    EVERY list on that topic at once, which is unobservable with one list per
    topic) - and it is now a better demonstration, because Mischa's crime ten
    and the crowd's crime ten disagree for a reason you can see. */
+/* HOW A TOP 10 SAYS WHO MADE IT (2026-12-02, Mischa: "People by name alone;
+   rankings by rule in plain words, signed by Top Ten").
+
+   A person shows their name and nothing else. The role line "made this app"
+   answered "who is this Mischa guy" (2026-11-18), but it put a job title in
+   the one slot where no other name carries one.
+
+   A ranking computed by a rule is named for the rule in the words a person
+   would use - Most popular, Highest rated, Hidden gems - and signed "by Top
+   Ten", so it never wears a person's name and never needs a sentence about
+   its sort order. These replace "Best known" ("the ones most people have
+   rated"), "Rated highest" ("ordered by score, not by fame") and "Less
+   obvious" ("well scored, less rated"). The byline is derived from `kind`
+   rather than stored per source, so a new rule cannot ship without it. Still
+   no invented people (2026-11-18). */
+const BY_TOP_TEN = 'by Top Ten';
+const bylineOf = src => src.kind === 'person' ? '' : BY_TOP_TEN;
 const SOURCES = [
   { id: 'mischa-crime', kind: 'person', rank: 'taste',
-    label: 'Mischa', role: 'made this app', subject: 'Mischa', plural: false,
+    label: 'Mischa', subject: 'Mischa', plural: false,
     crit: { genre: 'Crime', decade: 1990 } },
   { id: 'rated-scifi', kind: 'house', rank: 'rated',
-    label: 'Rated highest', role: 'ordered by score, not by fame',
-    subject: 'The ratings', plural: true,
+    label: 'Highest rated', subject: 'The ratings', plural: true,
     crit: { genre: 'Science Fiction' } },
   { id: 'known-crime', kind: 'house', rank: 'reach',
-    label: 'Best known', role: 'the ones most people have rated',
-    subject: 'The crowd', plural: false,
+    label: 'Most popular', subject: 'The crowd', plural: false,
     crit: { genre: 'Crime', decade: 1990 } },
   { id: 'known-anim', kind: 'house', rank: 'reach',
-    label: 'Best known', role: 'the ones most people have rated',
-    subject: 'The crowd', plural: false,
+    label: 'Most popular', subject: 'The crowd', plural: false,
     crit: { genre: 'Animation', decade: 2000 } },
   { id: 'deep-scifi', kind: 'house', rank: 'overlooked',
-    /* Not "Overlooked": the ranking drops the most-rated quarter of the shelf
-       and takes the best scored of the rest, which on sci-fi surfaces Alien,
-       2001 and A Clockwork Orange - films nobody has overlooked. What is
-       true of them is only that the chart is currently busy elsewhere, and a
-       label has to say the true thing, not the flattering one. */
-    label: 'Less obvious', role: 'well scored, less rated',
-    subject: 'This one', plural: false,
+    /* Was "Less obvious", and before that deliberately not "Overlooked": the
+       ranking drops the most-rated quarter of the shelf and takes the best
+       scored of the rest, which on sci-fi surfaces Alien, 2001 and A
+       Clockwork Orange - films nobody has overlooked. "Hidden gems" is
+       Mischa's name for the rule (2026-12-02) and carries the same caveat on
+       this shelf: it names the rule (well rated, less rated), not any one
+       film. */
+    label: 'Hidden gems', subject: 'This one', plural: false,
     crit: { genre: 'Science Fiction' } },
   { id: 'mischa-hitch', kind: 'person', rank: 'taste',
-    label: 'Mischa', role: 'made this app', subject: 'Mischa', plural: false,
+    label: 'Mischa', subject: 'Mischa', plural: false,
     crit: { director: 'Alfred Hitchcock' } },
   { id: 'rated-tv', kind: 'house', rank: 'rated',
-    label: 'Rated highest', role: 'ordered by score, not by fame',
-    subject: 'The ratings', plural: true,
+    label: 'Highest rated', subject: 'The ratings', plural: true,
     crit: { domain: 'tv', genre: 'Drama' } },
 ];
 
@@ -3673,7 +3724,7 @@ const pickState = () => (S.pick = S.pick || { q: '', tags: [], film: null });
    your own taste that you cannot check any other way. */
 function claimFor(t) {
   /* The subject of the sentence is the source's, not its label: a list headed
-     "Best known" has to say "The crowd puts ...", because a claim needs
+     "Most popular" has to say "The crowd puts ...", because a claim needs
      somebody making it. `plural` is carried per source rather than guessed
      from the string - "The ratings put" and "The crowd puts" differ by one
      letter and no rule short of a dictionary gets both right. */
@@ -3946,16 +3997,6 @@ function topicRow(topic, { eyebrow = '', why = '' } = {}) {
   </button>`;
 }
 
-/* A topic in the directory: the name without its "Top 10" — the heading
-   above has already said what every tile is — and the one number. */
-function topicTile(topic) {
-  const n = listsOnTopic(topic.id);
-  return `<button class="ttile" data-topicpage='${esc(JSON.stringify(critOf(topic)))}'>
-    <span class="tname">${esc(topic.title.replace(/^Top 10 /, ''))}</span>
-    <span class="tcount${n ? '' : ' first'}">${countLine(n)}</span>
-  </button>`;
-}
-
 /* TOPICS LIKE ONE YOU MADE, read off your own picks rather than off the
    topic's name — the same evidence "Today" already uses ("Because 10 of
    your picks were crime movies"), applied to every topic.
@@ -3987,14 +4028,13 @@ function topicsLikeYours(d, exclude, n = 4) {
   return out.sort((a, b) => b.score - a.score).slice(0, n);
 }
 
-/* The directory: every genre that can fill a list, by category. Generated,
-   not curated — the root model already guarantees each one is real. */
-const CATEGORY_NAME = { movie: 'Movies', tv: 'Shows', book: 'Books' };
-function genreTopics(domain) {
-  return tagSpace(domain).filter(e => e.kind === 'genre')
-    .map(e => tagsTopic([e], domain)).filter(offerable)
-    .sort((a, b) => a.title.localeCompare(b.title));
-}
+/* The genre directory ("By genre", a grid of every genre that can fill a
+   list, by category) was taken off Browse on 2026-12-02 (Mischa: "Take it off
+   Browse for now"). Genres are still where a person chooses a list - in Make
+   a Top 10 - which is the job the directory was doing from the wrong screen:
+   Browse is other people's Top 10s, and a grid of lists to make was the
+   longest thing on it. Its helpers (`genreTopics`, `topicTile`) and styles
+   (`.cat`, `.tgrid`, `.ttile`) went with it; nothing else used them. */
 
 /* ── Your lists, compared (2026-11-20, Mischa, the same day as the Browse
    rework above) ────────────────────────────────────────────────────────────
@@ -4014,62 +4054,85 @@ function genreTopics(domain) {
    picked but ranked furthest apart. "Agree on 5 of 10" was the summary; the
    five is the argument, and it was one tap away. */
 
-/* How a ranked list differs from yours. */
-function diffOf(yours, theirs) {
-  const yRank = new Map((yours || []).map((id, i) => [id, i + 1]));
-  const missing = theirs.map((f, i) => ({ f, rank: i + 1 })).filter(x => !yRank.has(x.f.id));
-  /* A split under three places is noise — two people who both rank a film
-     somewhere in the top five agree about it. */
-  let split = null;
-  theirs.forEach((f, i) => {
-    const y = yRank.get(f.id);
-    if (!y) return;
-    const gap = Math.abs(y - (i + 1));
-    if (gap >= 3 && (!split || gap > split.gap)) split = { f, you: y, them: i + 1, gap };
-  });
-  return { missing, split };
-}
+/* ── One line, and their ten (2026-12-02, Mischa) ─────────────────────────
+   Supersedes "where it disagrees" above. Mischa, reviewing it: "We need a
+   clear hierarchy and order of titles and metadata... What is the leading
+   piece of info, the username or the top 10 list name? Why are we listing 7
+   on the first line and 3 on the next, it looks uneven. Why not 5 and 5 and
+   make the posters bigger to be able to see them? 'dimmed: also in yours' is
+   confusing wording."
 
-const shortTitle = s => String(s).split(/[:—–]/)[0].trim();
-const mini = (f, rank) =>
-  `<span class="mini"><img src="${IMG}w185${f.p}" alt="" loading="lazy"><b>${rank}</b></span>`;
+   THE TITLE OF A ROW IS WHATEVER TELLS THE ROWS APART. Under one of your Top
+   10s every row is for the same list, so the list's name is said once, as
+   the group's heading (your Top 10 for it), and each row leads with who made
+   it. In More Top 10s the rows are for different lists, so the list's name
+   leads and who made it is the byline. Never both at one weight.
 
-/* Another list on your topic, shown as where it parts from yours. No strip of
-   its top six: you know the overlap from the line above, and what the row is
-   FOR is the difference — the full list is one tap away. */
+   A comparison row is one line - who, and "5 of 10 in common" - then their
+   ten in two rows of five, the ones also in yours dimmed. The sentence ("You
+   and Mischa agree on 5 of 10"), the "Not in yours" strip and the "Biggest
+   split" line are gone: the dimmed posters are where you agree and the
+   bright ones are where you do not, at their own ranks, all ten of them. The
+   key is said once per group, in the words Mischa asked for. */
+
+/* One grammar for a person and for a ranking, so a rule is never given a mind
+   ("You and the crowd agree") and the meta is the same phrase on every row. */
+const inCommon = n => `${n} of 10 in common`;
+
+/* A poster in a ten. `shared` dims it AND marks it with a check: dimming alone
+   vanishes on a dark poster over the Vault's dark surface, and on a poster
+   that did not load (CI's world) there is no picture to dim at all. */
+const ALSO_MARK = '<svg class="also" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="8"/><path d="M4.6 8.3l2.2 2.2 4.6-4.8"/></svg>';
+const mini = (f, rank, shared = false) =>
+  `<span class="mini${shared ? ' shared' : ''}" data-film="${f.id}"><img src="${art(f)}" alt="" loading="lazy"><b>${rank}</b>${
+    shared ? ALSO_MARK : ''}</span>`;
+
+/* Ten posters, five and five, filling the column. A strip of fixed 40px
+   thumbnails wrapped 7 + 3 or 6 + 4 depending on the phone; five equal
+   columns cannot. Hidden from VoiceOver because the row's own label speaks
+   the ten in order: ten more stops per row would bury the row's action. */
+const tenGrid = (films, mine) => `<span class="tengrid" aria-hidden="true">${
+  films.slice(0, TEN).map((f, i) => mini(f, i + 1, !!mine && mine.has(f.id))).join('')}</span>`;
+
+/* What VoiceOver says for a ten: each rank and title, and for a dimmed one,
+   that it is also in yours - the same fact the dimming shows. */
+const spokenTen = (films, mine) => films.slice(0, TEN)
+  .map((f, i) => `${i + 1}, ${f.t}${mine && mine.has(f.id) ? ', also in yours' : ''}`).join('. ') + '.';
+
+/* Who made it: a name alone, or a rule's plain name and its signature. */
+const whoLine = src => `<span class="lwho"><b>${esc(src.label)}</b>${
+  bylineOf(src) ? `<span class="lby">${esc(bylineOf(src))}</span>` : ''}</span>`;
+
+/* The key, once per group, above its first comparison. A book's artwork is a
+   cover, so it says so (design.md, "A domain brings its own words"). */
+const dimKey = d => `<p class="dimkey">Dimmed ${esc(artNounFor({ domain: d.domain }))}s are in your Top 10 too.</p>`;
+
+/* Another Top 10 for one of your lists: who, how much you share, their ten. */
 function vsRow(t, d) {
-  const src = t.src, person = src.kind === 'person', line = lineFor(t);
-  const { missing, split } = diffOf(d.ranked, t.ranked);
-  const shown = missing.slice(0, 5);
-  const splitText = split
-    ? `${shortTitle(split.f.t)} · you #${split.you} · ${src.label} #${split.them}` : '';
-  const label = `${person ? tenTitle(src.topic.title, src.label) : `${src.label}: Top 10 ${src.topic.title}`}. ${line} `
-    + (missing.length
-      ? `Not in yours: ${missing.map(m => `${m.f.t}, their ${m.rank}`).join('; ')}.` : '')
-    + (split ? ` Biggest split: ${split.f.t}, your ${split.you}, ${src.label}’s ${split.them}.` : '');
+  const src = t.src, person = src.kind === 'person';
+  const mine = new Set(d.ranked || []);
+  const count = inCommon(t.ranked.filter(f => mine.has(f.id)).length);
+  const label = `${person ? tenTitle(src.topic.title, src.label)
+    : `Top 10 ${src.topic.title}, ${src.label}, ${bylineOf(src)}`}. ${count}. ${spokenTen(t.ranked, mine)}`;
   return `<button class="lrow vs" data-other="${esc(src.id)}" data-src="${person ? 'person' : 'rule'}"
       aria-label="${esc(label)}">
-    <span class="lhead">${sourceMark(src)}
-      <span class="lwho"><b>${esc(src.label)}</b><span class="lrole">${esc(src.role)}</span></span></span>
-    <span class="lline">${esc(line)}</span>
-    ${missing.length ? `<span class="diff"><span class="dlabel">Not in yours</span>
-      <span class="strip" aria-hidden="true">${shown.map(m => mini(m.f, m.rank)).join('')}${
-        missing.length > shown.length ? `<span class="plus">+${missing.length - shown.length}</span>` : ''}</span></span>`
-      : ''}
-    ${split ? `<span class="split"><span class="dlabel">Biggest split</span>
-      <span class="stext">${esc(splitText)}</span></span>` : ''}
+    <span class="lhead vshead">${sourceMark(src)}${whoLine(src)}<span class="lcount">${count}</span></span>
+    ${tenGrid(t.ranked, mine)}
   </button>`;
 }
 
-/* Your list, as the anchor. Marked as yours by a filled mark and the word,
-   so it cannot be read as one more list in the feed. */
+/* Your Top 10, as the group's heading: the list's name, said once for every
+   row under it, and your ten at the same size as theirs so the two read
+   against each other. Marked as yours by a filled mark and the word, so it
+   cannot be read as one more list in the feed. */
 function yourAnchor(d) {
   const films = (d.ranked || []).map(id => byId.get(id)).filter(Boolean);
-  return `<button class="yours" data-mine="${esc(d.topicId)}" aria-label="Your ${esc(d.title)}">
+  return `<button class="yours" data-mine="${esc(d.topicId)}"
+      aria-label="${esc(`${tenTitle(d.title)}. ${spokenTen(films)}`)}">
     <span class="lhead"><span class="src-mark you" aria-hidden="true"></span>
       <span class="lwho"><b>Your Top 10</b></span></span>
     <span class="lname">${esc(d.title)}</span>
-    <span class="strip" aria-hidden="true">${films.slice(0, 6).map((f, i) => mini(f, i + 1)).join('')}</span>
+    ${tenGrid(films)}
   </button>`;
 }
 
@@ -4077,25 +4140,25 @@ function yourAnchor(d) {
 function compareBlock(d, vs) {
   return `<section class="cmp">
     ${yourAnchor(d)}
-    ${vs.length ? vs.map(t => vsRow(t, d)).join('')
+    ${vs.length ? dimKey(d) + vs.map(t => vsRow(t, d)).join('')
       : `<p class="alone">Nobody else has made a Top 10 for this list yet.</p>`}
   </section>`;
 }
 
-/* Somebody else's list, on a topic you have not made: who, the list's name,
-   its argument, its picks. */
+/* Somebody else's Top 10, for a list you have not made: the list's name
+   leads, because it is what tells these rows apart; who made it is the
+   byline under it; then its argument and its ten. */
 function cardRow(t) {
   const src = t.src, person = src.kind === 'person', line = lineFor(t);
   const name = listName(t.ranked, src.topic);
-  const label = person ? `${tenTitle(name, src.label)}. ${line}`
-                       : `Top 10 ${name}, ranked by ${src.label}: ${src.role}. ${line}`;
+  const label = `${person ? tenTitle(name, src.label) : `Top 10 ${name}, ${src.label}, ${bylineOf(src)}`}. `
+    + `${line} ${spokenTen(t.ranked)}`;
   return `<button class="lrow card" data-other="${esc(src.id)}" data-src="${person ? 'person' : 'rule'}"
       aria-label="${esc(label)}">
-    <span class="lhead">${sourceMark(src)}
-      <span class="lwho"><b>${esc(src.label)}</b><span class="lrole">${esc(src.role)}</span></span></span>
     <span class="lname">${esc(name)}</span>
+    <span class="lhead">${sourceMark(src)}${whoLine(src)}</span>
     <span class="lline">${esc(line)}</span>
-    <span class="strip" aria-hidden="true">${t.ranked.slice(0, 6).map((f, j) => mini(f, j + 1)).join('')}</span>
+    ${tenGrid(t.ranked)}
   </button>`;
 }
 
@@ -4137,13 +4200,12 @@ function renderDiscover() {
   const recent = done[done.length - 1];
   const taken = new Set([...done.map(d => d.topicId), today && today.topic.id, week && week.topic.id].filter(Boolean));
   const like = recent ? topicsLikeYours(recent, taken) : [];
-  const domains = [...new Set(CAT.map(f => f.dm || 'movie'))];
 
   const section = (id, heading, body) => body ? `<section class="bsec" aria-labelledby="${id}">
       <h2 class="section-h" id="${id}">${heading}</h2>${body}</section>` : '';
 
   app.innerHTML = `
-    <div class="topbar"><h1 class="display-lg">Browse</h1>${done.length
+    <div class="topbar wraps"><h1 class="display-lg">Browse</h1>${done.length
       ? `<button class="link" data-act="pick">Make a Top 10</button>`
       : `<button class="link" data-act="backhome">Done</button>`}</div>
     ${today ? `<div class="today-slot">${topicRow(today.topic, { eyebrow: 'Today', why: today.why })}</div>` : ''}
@@ -4153,9 +4215,6 @@ function renderDiscover() {
       ${week ? topicRow(week.topic, { eyebrow: 'This week', why: week.why }) : ''}
       ${like.length ? `<p class="because">Because of your Top 10 <b>${esc(plainList(recent.title))}</b></p>
         ${like.map(x => topicRow(x.t, { why: overlapLine(x.hit) })).join('')}` : ''}` : '')}
-    ${section('b-genre', 'By genre', domains.map(dm => `
-      <h3 class="cat">${CATEGORY_NAME[dm] || dm}</h3>
-      <div class="tgrid">${genreTopics(dm).map(topicTile).join('')}</div>`).join(''))}
     ${done.length ? '' : `<section class="endbar">
       <button class="btn ghost" data-act="opencase">Your own Top 10s</button></section>`}
     ${notes()}`;
@@ -4172,7 +4231,8 @@ function renderOther(id) {
   app.innerHTML = `
     <div class="topbar"><h1 class="display-lg">${esc(p.kind === 'person'
       ? tenTitle(listName(t.ranked, p.topic), p.label) : `Top 10 ${listName(t.ranked, p.topic)}`)}</h1><button class="link" data-act="discover">Back</button></div>
-    <p class="prompt">${p.kind === 'person' ? `${esc(p.label)} \u00b7 ${esc(p.role)}` : `${esc(p.label)} \u00b7 ${esc(p.role)}`}</p>
+    ${p.kind === 'person' ? '' /* the heading already says whose: "Mischa's Top 10 ..." */
+      : `<p class="prompt">${esc(p.label)} \u00b7 ${esc(bylineOf(p))}</p>`}
     ${mine ? `<p class="prompt"><b>You share ${shared.length} of 10.</b>${shared.length === 0 ? ` Not one ${domainMeta(p.topic).one} in common. Incredible.` : ''}</p>` : ''}
     <section><ol>${t.ranked.map((f, i) => {
       const yours = mine ? (mine.ranked || []).indexOf(f.id) : -1;
@@ -4243,7 +4303,8 @@ function renderTopicPage(crit) {
     ${theirs.length ? `<section>
       <div class="section-head"><h2 class="section-h">Other people\u2019s Top 10s</h2></div>
       ${theirs.map(s => `<button class="sug-topic" data-other="${esc(s.id)}">
-        <div class="lvl">${esc(s.role)}</div><div class="t">${esc(s.kind === 'person' ? `${s.label}\u2019s Top 10` : `${s.label} Top 10`)}</div>
+        <div class="t">${esc(s.kind === 'person' ? `${s.label}\u2019s Top 10` : s.label)}</div>${
+          bylineOf(s) ? `<div class="by">${esc(bylineOf(s))}</div>` : ''}
       </button>`).join('')}
     </section>` : ''}
 
@@ -4411,7 +4472,7 @@ function renderMine(topicId) {
     </div></li>`).join('')}</ol></section>
     ${theirs.length ? `<section class="bsec">
       <h2 class="section-h">Where others disagree</h2>
-      <div class="cmp">${theirs.map(src => vsRow(theirTen(src), d)).join('')}</div>
+      <div class="cmp">${dimKey(d)}${theirs.map(src => vsRow(theirTen(src), d)).join('')}</div>
     </section>` : ''}
     <section class="endbar">
       <button class="btn" data-sharemine="${esc(d.topicId)}">Share this Top 10</button>
@@ -5383,7 +5444,7 @@ window.WALL_LISTS = WALL_LISTS; window.WALL_ROWS = WALL_ROWS;
 window.CORPUS_CLAIM = CORPUS_CLAIM; window.wallRows = wallRows;
 window.todaysPick = todaysPick; window.thisWeeksPick = thisWeeksPick;
 window.topicPool = topicPool; window.topicsLikeYours = topicsLikeYours;
-window.listsOnTopic = listsOnTopic; window.genreTopics = genreTopics;
+window.listsOnTopic = listsOnTopic; window.bylineOf = bylineOf;
 window.dockStep = dockStep;
 window.theirTen = theirTen; window.listName = listName;
 window.topicTitle = topicTitle; window.topicPrompt = topicPrompt; window.makeTopic = makeTopic;

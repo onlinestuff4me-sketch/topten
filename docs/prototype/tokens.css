@@ -77,6 +77,12 @@
      point of calling it glass. The gate in drive.js runs this sweep's worst
      case on every run. */
   --vault-plate: rgb(var(--vault-rgb) / .82);
+  /* A poster that is also in your Top 10, on Browse's comparisons
+     (2026-12-02, Mischa: "their ten posters with the shared ones dimmed").
+     Set back far enough to read as a different state beside a full-strength
+     neighbour, not so far that the artwork stops being recognisable. Applied
+     to the picture only; the rank on it stays at full strength. */
+  --dim-shared: .4;
 
   --serif: "New York", ui-serif, Georgia, "Times New Roman", serif;
   --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
