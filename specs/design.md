@@ -429,11 +429,17 @@ make".)*
 | component | is a | carries | never carries |
 |---|---|---|---|
 | `.cmp` — your list + the others on it | — | `.yours` anchor, then one `.lrow.vs` per other list | a topic heading |
-| `.yours` — your list | list | filled mark, **Yours**, the list's name, your six | a count |
-| `.lrow.vs` — another list, against yours | list | source mark, name + role, **one line**, **Not in yours** strip, **Biggest split** | its own top six, a second button |
-| `.lrow.card` — somebody else's list | list | source mark, name + role, the list's name, **one line**, six ranked posters | a second button |
-| `.trow` — a topic to make | topic | optional eyebrow, name, then **one number** · optional reason on one line under it | posters |
-| `.ttile` — a topic in the directory | topic | name without "Top 10", **one number** | posters, emphasis |
+| `.yours` — your Top 10 | Top 10 | filled mark, **Your Top 10**, the list's name, your ten as a `.tengrid` | a count |
+| `.dimkey` — the key | — | *"Dimmed posters are in your Top 10 too."*, once per group, between yours and the first comparison | a second copy on any row |
+| `.lrow.vs` — another Top 10, against yours | Top 10 | `.vshead`: source mark + name (a ranking adds *by Top Ten*) leading, **"N of 10 in common"** at the right edge; then their ten as a `.tengrid` with the shared ones dimmed | the list's name, a sentence about agreeing, *Not in yours*, *Biggest split*, a second button |
+| `.lrow.card` — somebody else's Top 10 | Top 10 | **the list's name leading**, then `.lby` (source mark + name, *by Top Ten* for a ranking), **one line**, their ten as a `.tengrid` | a second button |
+| `.trow` — a list to make | list | optional eyebrow, name, then **one number** · optional reason on one line under it | posters |
+
+*Amended 2026-12-02 (Mischa, review round 3).* The table above replaced rows
+that carried a person's **role** (*made this app*), a `.lrow.vs` with **Not in
+yours** and **Biggest split**, six posters per strip, and a `.ttile` for the
+**By genre** directory, which is off Browse (PRD Req 20, amendment of the same
+date).
 
 **Source marks.** Same slot, same 28px box, different shape: a **person** is a
 round initial in `--accent` on an 16% accent tint; a **ranking** is a 7px-radius
@@ -442,12 +448,37 @@ says which before the words do. **Yours** is the third shape: a solid `--accent`
 disc, filled rather than tinted, so your list is never read as one more in the
 feed.
 
-**Where another list parts from yours** is two labelled parts, both small caps
-in `--text-secondary`: **Not in yours** over a strip of their picks you left out
-(their rank on each, five then a `+N` tile), and **Biggest split** over one line
-— *film · you #N · them #M* — shown only when a shared film is three or more
-places apart. When nothing differs there is no strip and no sentence: the line
-above already says ten of ten.
+**The title of a row is whatever tells the rows apart (2026-12-02, Claude,
+answering Mischa: *"What is the leading piece of info, the username or the top
+10 list name?"*).** Under one of your Top 10s every comparison is for the same
+list, so the list is named once — on your Top 10, which heads the group — and
+each row leads with **who**: the person, or the ranking's name. In **More Top
+10s** every card is a different list, so **the list's name leads** in the
+serif and who made it follows as a byline about 1.4× smaller. Never both at one
+weight; never the list's name repeated on rows that share it. `drive.js`
+asserts both orders and fails when either is swapped.
+
+**Ten posters, five and five (2026-12-02, Mischa: *"Why are we listing 7 on
+the first line and 3 on the next, it looks uneven. Why not 5 and 5 and make
+the posters bigger"*).** `.tengrid` is five equal columns at 2:3 that fill the
+column, so every ten-poster strip on Browse — yours, each comparison, each
+card — is two even rows. At a 393pt phone a poster went from **40 × 60** to
+**57.4 × 86**. The anchor and the cards used to show six; five-wide columns
+would have left them at 5 + 1, so they show all ten.
+
+**Where another Top 10 parts from yours is shown, not said (2026-12-02, Mischa,
+round 3: "One line, and their ten posters with the shared ones dimmed").** The
+posters that are also in your Top 10 are drawn at `--dim-shared` (.4) with a
+small check mark — the mark because a dark poster barely changes when dimmed
+in Vault — and the rank on each stays at full strength. The ones left bright
+are the disagreement. The key reads *"Dimmed posters are in your Top 10 too."*
+(Mischa's wording, with *Top 10* for *list* per the two nouns), once per
+group. VoiceOver reads each row as one button naming all ten in order, with
+*also in yours* after each dimmed one. ~~**Where another list parts from
+yours** is two labelled parts: **Not in yours** … and **Biggest split** …~~ —
+superseded: Mischa called that row *"still really confusing"* and the page
+*"verbose and unclear"* (round 1); it carried five kinds of text for one
+idea.
 
 **A component's styles are scoped to every container that uses it.** The
 thumbnail rules were written as `.lrow .mini`, and the `.yours` anchor uses the
@@ -463,10 +494,13 @@ for overlap everywhere**: *"N of your 10 are in it"*, used for a ranking against
 your list and for a topic against your picks.
 
 **A count summarises what you cannot see.** Tiles and topic rows carry exactly
-one number — *"3 lists"*, *"1 list"*, or *"Be the first"*. In **What to make
-next** a zero is in `--accent-ink`, because there it is an invitation; in the
-**directory** every count is `--text-secondary`, because on 47 tiles at once the
-same accent phrase was wallpaper.
+one number — *"3 lists"*, *"1 list"*, or *"Be the first"*. In **Lists for
+you** a zero is in `--accent-ink`, because there it is an invitation. (The
+**By genre** directory, where on 47 tiles at once the same accent phrase was
+wallpaper and every count was `--text-secondary`, is off Browse since
+2026-12-02.) On a comparison the count is *"N of 10 in common"* at the right
+edge of the name line on every row; at large text it drops under the name on
+every row together, so it still never moves between rows.
 
 **The count never moves (2026-11-21, Mischa: "Be the first jumps around").** On
 a topic row the count is the first thing on the line under the name, followed
@@ -606,8 +640,13 @@ you can be the first to make a top ten for a list."*
   words, so a list page, a Browse row, the film page's *Lists it is in* and
   the picker all show *Crime Movies of the 90s*.
 - **A Top 10 always has an owner.** *Your Top 10 Crime Movies of the 90s*,
-  *Mischa's Top 10 …* A ranking made by a rule shows *Top 10 …* with the rule
-  in the byline, until the decision on how those are credited (round 2, item 2).
+  *Mischa's Top 10 …* A ranking made by a rule is named for its rule in plain
+  words and signed **by Top Ten**: *Most popular*, *Highest rated*, *Hidden
+  gems* (decided 2026-11-22, Mischa, review round 2; built 2026-12-02). A
+  person shows their **name alone** — the role *made this app* is gone; it put
+  a job title in the one slot where no other name carries one. Retired:
+  *Best known*, *Rated highest*, *Less obvious* and their explanations, all
+  now in the jargon sweep.
 - **Counts on a list count Top 10s**: *Be the first*, *1 Top 10*, *3 Top 10s*.
 - **Verbs:** *make a Top 10*, *make your Top 10* for a list, *be the first to
   make a Top 10 for a list*. The toolbar action is **Make a Top 10**; Browse is
@@ -1171,9 +1210,14 @@ in `text.secondary` — and it sits **below** the claim, not above it. Above the
 claim it would put the name back in front, which is the thing the 2026-11-17
 pass removed.
 
-The role is what makes a byline work: *"Mischa · made this app"* answers "who
+~~The role is what makes a byline work: *"Mischa · made this app"* answers "who
 is this" in three words, and *"Best known · the ones most people have rated"*
-says a list is derived rather than dressing a ranking rule as a person. See
+says a list is derived rather than dressing a ranking rule as a person.~~
+*Superseded 2026-12-02 (Mischa, review rounds 1–2: "Why do we say I made this
+app. What is best known").* A person is their name alone; a ranking is its
+rule in plain words, signed *by Top Ten* — see *One word per thing*. The
+derived-versus-person distinction this paragraph was protecting is now
+carried by the source mark's shape and the *by Top Ten* byline. See
 the PRD Req 12 amendment of the same date for which sources exist and why.
 
 It **wraps rather than truncates**: at accessibility sizes a role runs wider

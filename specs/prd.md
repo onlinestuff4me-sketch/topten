@@ -1177,6 +1177,51 @@ vacuous**: "a ranking never agrees" passed with the bug put back, because where
 it ran no ranking was on your topic. Removed, with the reason left where it
 stood; the live version is the one above.
 
+**Amended 2026-12-02 (Mischa, review rounds 2 and 3) — three changes to the
+page, all built the same day.**
+
+1. **By genre is off Browse.** Picked *"Take it off Browse for now"* over
+   counting films instead, showing only filled genres, or keeping it. With
+   nine starter lists almost every tile said *Be the first*, so the section
+   mostly told a reader the app was empty. Genres stay in Make a Top 10,
+   where you want one. It comes back when genres have Top 10s worth reading.
+   His alternative — seeding Top 10s before launch — is an open question
+   (below), because both forms of it collide with standing rules.
+2. **Who made a Top 10** (picked in round 2, 2026-11-22: *"People by name
+   alone; rankings by rule in plain words, signed by Top Ten"*). Mischa:
+   *"Why do we say I made this app. What is best known."* A person is their
+   name; the rankings are **Most popular**, **Highest rated** and **Hidden
+   gems**, each *by Top Ten*. Not taken: dropping the rankings (Browse would
+   be thin until launch); keeping the labels and explaining them on tap (the
+   confusion stays on the screen). Still no invented people. **Caveat found
+   building it:** the Hidden gems rule (drop the most-rated quarter, take the
+   best scored of the rest) surfaces *Alien*, *Terminator 2* and *A Clockwork
+   Orange* on Sci-Fi Movies — goes back to Mischa in round 4 with a tighter
+   rule measured.
+3. **The comparison is one line and ten posters** (picked in round 3: *"One
+   line, and their ten posters with the shared ones dimmed"*). Each other Top
+   10 under yours is: who, *"N of 10 in common"*, then their ten with the ones
+   also in yours dimmed. Gone: the *"You and Mischa agree on 5 of 10"*
+   sentence, *Not in yours* and *Biggest split* — five kinds of text for one
+   idea, which Mischa called *"still really confusing"* and *"verbose and
+   unclear"*. His notes on the mock-up, all applied: a clear order of title
+   and metadata (**the title is whatever tells the rows apart** — the person
+   under your Top 10, the list's name in More Top 10s; `design.md`); **five
+   and five** instead of 7 + 3, posters **40 × 60 → 57.4 × 86pt** at a 393pt
+   phone; and the key in his words, *"Dimmed posters are in your Top 10
+   too."*, once per group. Every ten-poster strip on Browse now shows all ten.
+
+*Acceptance (added):* no genre directory on Browse, with or without your own
+Top 10s; no role text and none of the retired ranking names anywhere (jargon
+sweep); under your Top 10 each row leads with who and never repeats the list's
+name, and in More Top 10s the list's name leads; every strip is 5 + 5 filling
+the column at 2:3; the dimmed posters are exactly those also in yours,
+checked against the data, with the rank at full strength; the key appears
+once per group with the exact words; each row's spoken label names all ten
+and says *also in yours* after each dimmed one; the count sits in the same
+place on every row at 16, 24 and 32px text. Each check was falsified by
+putting the old behaviour back. Suites: drive.js 605 → 629.
+
 **Retired with it: the "Rising now" row** (renamed "From recent releases" on
 2026-11-19). It measured TMDB vote counts, and a page whose rule is that every
 section states truthfully why it is there cannot carry a section whose reason is
